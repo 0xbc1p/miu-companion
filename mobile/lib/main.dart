@@ -1,0 +1,600 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_tts/flutter_tts.dart';
+import 'package:http/http.dart' as http;
+
+import 'cat_character.dart';
+
+// ---------------------------------------------------------------- cấu hình
+
+/// Đổi backend lúc build/run:
+///   flutter run --dart-define=API_BASE=http://192.168.1.10:3456
+/// Mặc định: Android emulator → 10.0.2.2, còn lại → localhost.
+const _apiBaseOverride = String.fromEnvironment('API_BASE');
+
+String get apiBase {
+  if (_apiBaseOverride.isNotEmpty) return _apiBaseOverride;
+  if (Platform.isAndroid) return 'http://10.0.2.2:3456';
+  return 'http://localhost:3456';
+}
+
+// ------------------------------------------------------------------- theme
+
+const _cream = Color(0xFFFFF6E9);
+const _peach = Color(0xFFFFE3C8);
+const _card = Color(0xFFFFFDF8);
+const _ink = Color(0xFF4A3728);
+const _accent = Color(0xFFF5914B);
+const _accentDark = Color(0xFFE07A33);
+const _borderSoft = Color(0xFFF3E2CC);
+
+void main() {
+  runApp(const MiuApp());
+}
+
+class MiuApp extends StatelessWidget {
+  const MiuApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Miu — Bạn đồng hành AI',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        useMaterial3: true,
+        scaffoldBackgroundColor: _cream,
+        colorScheme: ColorScheme.fromSeed(seedColor: _accent),
+      ),
+      home: const ChatScreen(),
+    );
+  }
+}
+
+// ------------------------------------------------------------- dữ liệu chat
+
+enum BubbleKind { user, miu, error }
+
+class ChatBubbleData {
+  ChatBubbleData(this.kind, this.text);
+
+  final BubbleKind kind;
+  String text;
+}
+
+const _statusText = {
+  CatMood.neutral: 'đang thư giãn',
+  CatMood.happy: 'đang vui vẻ',
+  CatMood.excited: 'đang phấn khích!',
+  CatMood.thinking: 'đang suy nghĩ...',
+  CatMood.sad: 'hơi buồn một chút',
+  CatMood.surprised: 'ơ kìa?!',
+  CatMood.sleepy: 'buồn ngủ quá...',
+  CatMood.love: 'thấy ấm áp ghê~',
+};
+
+const _greeting = (
+  emotion: CatMood.happy,
+  message: 'Meo meo~ Miu đây! Hôm nay của cậu thế nào, kể Miu nghe với~',
+);
+
+const _petReactions = [
+  (emotion: CatMood.love, message: 'Meo~ 💕 cậu xoa đầu Miu đó hả, thích ghê~'),
+  (emotion: CatMood.happy, message: 'Hihi, nhột quá à meo~'),
+  (
+    emotion: CatMood.excited,
+    message: 'Nữa đi nữa đi! Miu thích được cưng lắm meo~'
+  ),
+  (emotion: CatMood.surprised, message: 'Meo?! Giật cả mình... à là cậu à~'),
+  (emotion: CatMood.love, message: 'Grừ grừ~ (tiếng mèo kêu khi vui đó nha)'),
+];
+
+// ------------------------------------------------------------- màn hình chat
+
+class ChatScreen extends StatefulWidget {
+  const ChatScreen({super.key});
+
+  @override
+  State<ChatScreen> createState() => _ChatScreenState();
+}
+
+class _ChatScreenState extends State<ChatScreen> {
+  final List<Map<String, String>> _history = []; // gửi lên server
+  final List<ChatBubbleData> _bubbles = [];
+  final _input = TextEditingController();
+  final _scroll = ScrollController();
+  final _tts = FlutterTts();
+  final _rnd = Random();
+
+  CatMood _mood = CatMood.neutral;
+  bool _pending = false;
+  bool _typing = false;
+  bool _speaking = false;
+  bool _ttsEnabled = true;
+  Timer? _typeTimer;
+  Timer? _idleTimer;
+  DateTime _lastActivity = DateTime.now();
+
+  bool get _talking => _typing || _speaking;
+
+  @override
+  void initState() {
+    super.initState();
+    _setupTts();
+    _idleTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (!_pending &&
+          !_talking &&
+          _mood != CatMood.sleepy &&
+          DateTime.now().difference(_lastActivity).inSeconds > 60) {
+        setState(() => _mood = CatMood.sleepy);
+      }
+    });
+    _greet();
+  }
+
+  Future<void> _setupTts() async {
+    try {
+      await _tts.setLanguage('vi-VN');
+      await _tts.setPitch(1.3);
+      await _tts.setSpeechRate(0.5);
+      _tts.setCompletionHandler(() => setState(() => _speaking = false));
+      _tts.setCancelHandler(() => setState(() => _speaking = false));
+      _tts.setErrorHandler((_) => setState(() => _speaking = false));
+    } catch (_) {
+      // thiết bị không có TTS — bỏ qua
+    }
+  }
+
+  @override
+  void dispose() {
+    _typeTimer?.cancel();
+    _idleTimer?.cancel();
+    _tts.stop();
+    _input.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  // ------------------------------------------------------------ hành vi
+
+  void _wake() {
+    _lastActivity = DateTime.now();
+    if (_mood == CatMood.sleepy) setState(() => _mood = CatMood.neutral);
+  }
+
+  void _greet() {
+    setState(() => _mood = _greeting.emotion);
+    final bubble = ChatBubbleData(BubbleKind.miu, '');
+    _bubbles.add(bubble);
+    _typewrite(bubble, _greeting.message);
+  }
+
+  void _pet() {
+    if (_pending || _typing) return;
+    _wake();
+    final r = _petReactions[_rnd.nextInt(_petReactions.length)];
+    setState(() => _mood = r.emotion);
+    final bubble = ChatBubbleData(BubbleKind.miu, '');
+    _bubbles.add(bubble);
+    _typewrite(bubble, r.message);
+    _speak(r.message);
+  }
+
+  void _typewrite(ChatBubbleData bubble, String text) {
+    _typeTimer?.cancel();
+    setState(() => _typing = true);
+    var i = 0;
+    _typeTimer = Timer.periodic(const Duration(milliseconds: 22), (timer) {
+      i++;
+      setState(() => bubble.text = text.substring(0, i));
+      _scrollToBottom();
+      if (i >= text.length) {
+        timer.cancel();
+        setState(() => _typing = false);
+      }
+    });
+  }
+
+  Future<void> _speak(String text) async {
+    if (!_ttsEnabled) return;
+    final clean = text.replaceAll(
+        RegExp(r'[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}~]', unicode: true), '');
+    if (clean.trim().isEmpty) return;
+    setState(() => _speaking = true);
+    try {
+      await _tts.stop();
+      await _tts.speak(clean);
+    } catch (_) {
+      setState(() => _speaking = false);
+    }
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) {
+        _scroll.animateTo(
+          _scroll.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  Future<void> _send() async {
+    final text = _input.text.trim();
+    if (text.isEmpty || _pending) return;
+
+    _wake();
+    _input.clear();
+    setState(() {
+      _bubbles.add(ChatBubbleData(BubbleKind.user, text));
+      _history.add({'role': 'user', 'content': text});
+      _pending = true;
+      _mood = CatMood.thinking;
+    });
+    _scrollToBottom();
+
+    try {
+      final res = await http
+          .post(
+            Uri.parse('$apiBase/api/chat'),
+            headers: {'content-type': 'application/json'},
+            body: jsonEncode({'messages': _history}),
+          )
+          .timeout(const Duration(seconds: 90));
+      final data = jsonDecode(utf8.decode(res.bodyBytes));
+
+      if (res.statusCode != 200) {
+        _history.removeLast(); // cho phép gửi lại
+        setState(() {
+          _mood = CatMood.sad;
+          _bubbles.add(ChatBubbleData(BubbleKind.error,
+              (data['error'] as String?) ?? 'Có lỗi xảy ra, thử lại nha.'));
+        });
+        return;
+      }
+
+      _history.add({'role': 'assistant', 'content': jsonEncode(data)});
+      final mood = catMoodFrom(data['emotion'] as String? ?? 'neutral');
+      final message = data['message'] as String? ?? '...';
+      setState(() => _mood = mood);
+      final bubble = ChatBubbleData(BubbleKind.miu, '');
+      _bubbles.add(bubble);
+      _typewrite(bubble, message);
+      _speak(message);
+    } catch (_) {
+      _history.removeLast();
+      setState(() {
+        _mood = CatMood.sad;
+        _bubbles.add(ChatBubbleData(BubbleKind.error,
+            'Không kết nối được tới server ($apiBase). Server có đang chạy không?'));
+      });
+    } finally {
+      setState(() => _pending = false);
+      _scrollToBottom();
+    }
+  }
+
+  void _reset() {
+    _typeTimer?.cancel();
+    _tts.stop();
+    setState(() {
+      _history.clear();
+      _bubbles.clear();
+      _typing = false;
+      _speaking = false;
+    });
+    _greet();
+  }
+
+  // ------------------------------------------------------------------ UI
+
+  @override
+  Widget build(BuildContext context) {
+    final status = _talking ? 'đang nói...' : (_statusText[_mood] ?? '');
+    return Scaffold(
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [_cream, _peach],
+          ),
+        ),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+            child: Column(
+              children: [
+                _stageCard(status),
+                const SizedBox(height: 12),
+                Expanded(child: _chatCard()),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _stageCard(String status) {
+    return Container(
+      width: double.infinity,
+      decoration: _cardDecoration(),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+      child: Column(
+        children: [
+          SizedBox(
+            height: 190,
+            child: CatCharacter(mood: _mood, talking: _talking, onTap: _pet),
+          ),
+          const SizedBox(height: 4),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Text(
+                'Miu',
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
+                  color: _accentDark,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF0DC),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: _borderSoft, width: 1.5),
+                ),
+                child: Text(
+                  status,
+                  style:
+                      const TextStyle(fontSize: 12, color: Color(0xFFA5754A)),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _chatCard() {
+    return Container(
+      decoration: _cardDecoration(),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          Expanded(
+            child: ListView.separated(
+              controller: _scroll,
+              padding: const EdgeInsets.fromLTRB(14, 16, 14, 8),
+              itemCount: _bubbles.length + (_pending ? 1 : 0),
+              separatorBuilder: (_, _) => const SizedBox(height: 10),
+              itemBuilder: (context, i) {
+                if (i == _bubbles.length) return const _TypingIndicator();
+                return _bubble(_bubbles[i]);
+              },
+            ),
+          ),
+          _inputRow(),
+        ],
+      ),
+    );
+  }
+
+  Widget _bubble(ChatBubbleData b) {
+    final isUser = b.kind == BubbleKind.user;
+    final isError = b.kind == BubbleKind.error;
+
+    return Align(
+      alignment: isError
+          ? Alignment.center
+          : (isUser ? Alignment.centerRight : Alignment.centerLeft),
+      child: Container(
+        constraints: BoxConstraints(
+            maxWidth: MediaQuery.of(context).size.width * 0.75),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        decoration: BoxDecoration(
+          color: isError
+              ? const Color(0xFFFFF0F0)
+              : (isUser ? _accent : Colors.white),
+          border: isError
+              ? Border.all(color: const Color(0xFFF5C6C6), width: 1.5)
+              : (isUser ? null : Border.all(color: _borderSoft, width: 1.5)),
+          borderRadius: BorderRadius.only(
+            topLeft: const Radius.circular(18),
+            topRight: const Radius.circular(18),
+            bottomLeft: Radius.circular(isUser || isError ? 18 : 6),
+            bottomRight: Radius.circular(isUser ? 6 : 18),
+          ),
+        ),
+        child: Text(
+          b.text,
+          style: TextStyle(
+            fontSize: isError ? 13.5 : 15,
+            height: 1.45,
+            color: isError
+                ? const Color(0xFFB3524D)
+                : (isUser ? Colors.white : _ink),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _inputRow() {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: const BoxDecoration(
+        color: Color(0xFFFFFBF3),
+        border: Border(top: BorderSide(color: _borderSoft, width: 1.5)),
+      ),
+      child: Row(
+        children: [
+          _iconButton(
+            _ttsEnabled ? Icons.volume_up : Icons.volume_off,
+            onTap: () {
+              setState(() => _ttsEnabled = !_ttsEnabled);
+              if (!_ttsEnabled) {
+                _tts.stop();
+                setState(() => _speaking = false);
+              }
+            },
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: TextField(
+              controller: _input,
+              onChanged: (_) => _wake(),
+              onSubmitted: (_) => _send(),
+              textInputAction: TextInputAction.send,
+              maxLength: 500,
+              decoration: InputDecoration(
+                counterText: '',
+                hintText: 'Nói gì đó với Miu...',
+                filled: true,
+                fillColor: Colors.white,
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(999),
+                  borderSide: const BorderSide(color: _borderSoft, width: 2),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(999),
+                  borderSide: const BorderSide(color: _accent, width: 2),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 44,
+            height: 44,
+            child: Material(
+              color: _pending ? _accent.withValues(alpha: 0.5) : _accent,
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: _pending ? null : _send,
+                child: const Icon(Icons.send_rounded,
+                    color: Colors.white, size: 20),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          _iconButton(Icons.delete_outline, onTap: _reset),
+        ],
+      ),
+    );
+  }
+
+  Widget _iconButton(IconData icon, {required VoidCallback onTap}) {
+    return SizedBox(
+      width: 40,
+      height: 40,
+      child: Material(
+        color: Colors.white,
+        shape: const CircleBorder(side: BorderSide(color: _borderSoft, width: 2)),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: Icon(icon, size: 18, color: _ink),
+        ),
+      ),
+    );
+  }
+
+  BoxDecoration _cardDecoration() {
+    return BoxDecoration(
+      color: _card,
+      borderRadius: BorderRadius.circular(26),
+      border: Border.all(color: _borderSoft, width: 2),
+      boxShadow: [
+        BoxShadow(
+          color: const Color(0xFFC48A4E).withValues(alpha: 0.14),
+          blurRadius: 24,
+          offset: const Offset(0, 8),
+        ),
+      ],
+    );
+  }
+}
+
+// -------------------------------------------------- chấm "đang gõ" của Miu
+
+class _TypingIndicator extends StatefulWidget {
+  const _TypingIndicator();
+
+  @override
+  State<_TypingIndicator> createState() => _TypingIndicatorState();
+}
+
+class _TypingIndicatorState extends State<_TypingIndicator>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border.all(color: _borderSoft, width: 1.5),
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(18),
+            topRight: Radius.circular(18),
+            bottomLeft: Radius.circular(6),
+            bottomRight: Radius.circular(18),
+          ),
+        ),
+        child: AnimatedBuilder(
+          animation: _ctrl,
+          builder: (context, _) {
+            return Row(
+              mainAxisSize: MainAxisSize.min,
+              children: List.generate(3, (i) {
+                final p = (_ctrl.value - i * 0.15) % 1.0;
+                final lift =
+                    p < 0.3 ? -5.0 * (0.5 - 0.5 * cos(p / 0.3 * 2 * pi)) : 0.0;
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2.5),
+                  child: Transform.translate(
+                    offset: Offset(0, lift),
+                    child: Container(
+                      width: 7,
+                      height: 7,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFD9B48C),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}

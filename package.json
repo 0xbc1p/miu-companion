@@ -1,0 +1,18 @@
+{
+  "name": "miu-companion",
+  "version": "0.1.0",
+  "description": "Miu — bạn đồng hành AI dạng thú cưng ảo (web app, multi-provider)",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.15",
+    "@ai-sdk/google": "^4.0.17",
+    "@ai-sdk/openai": "^4.0.15",
+    "@ai-sdk/openai-compatible": "^3.0.11",
+    "ai": "^7.0.29",
+    "zod": "^4.4.3"
+  }
+}
