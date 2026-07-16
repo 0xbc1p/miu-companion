@@ -102,7 +102,30 @@ body {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
+  overflow: visible;
 }
+
+/* ---- thanh chọn nhân vật ---- */
+.char-bar {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding: 2px 0 4px;
+}
+
+.char-btn {
+  width: 34px; height: 34px;
+  padding: 0;
+  border: 2px solid var(--border-soft);
+  border-radius: 50%;
+  background: #fff;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform .12s, border-color .12s, background .12s;
+}
+.char-btn:hover { transform: scale(1.12); }
+.char-btn.active { border-color: var(--accent); background: #FFF0DC; }
 
 .nameplate {
   display: flex;
@@ -126,6 +149,71 @@ body {
   border-radius: 999px;
   padding: 2px 12px;
 }
+
+/* =====================================================================
+   SPECIES SYSTEM — bảng màu + bộ phận theo loài (data-species trên #cat)
+   ===================================================================== */
+
+#cat { /* mặc định: mèo (Miu) */
+  --fur: #F5AE5C;
+  --fur-dark: #E58F45;
+  --fur-light: #F7BC77;
+  --belly: #FFF3E0;
+  --inner: #FFC7B0;
+  --whisker: #D99A66;
+  --nose: #E5735B;
+  --blush: #FFA9A0;
+  --lid: var(--fur);
+  --paw: var(--fur-light);
+}
+#cat[data-species="dog"] {
+  --fur: #C99667; --fur-dark: #A97A4E; --fur-light: #D6A97B;
+  --belly: #FFF3E0; --inner: #E8C39A;
+}
+#cat[data-species="fox"] {
+  --fur: #E8763F; --fur-dark: #C9562B; --fur-light: #F09059;
+  --belly: #FFF6EC; --inner: #FFD9C2; --whisker: #C9562B; --nose: #6E3226; --blush: #FFB3A0;
+}
+#cat[data-species="rabbit"] {
+  --fur: #EFE8F2; --fur-dark: #D9CCE6; --fur-light: #F7F2FA;
+  --belly: #FFFFFF; --inner: #FFC7D9; --whisker: #C9B8D6; --nose: #F08A9B; --blush: #FFB7C5;
+}
+#cat[data-species="ferret"] {
+  --fur: #E5CDA9; --fur-dark: #8A6A4F; --fur-light: #EDDABD;
+  --belly: #F7EBD4; --inner: #D9B48C; --whisker: #A98963; --nose: #B76E5A; --lid: #8A6A4F;
+  --paw: #8A6A4F; /* chồn chân sẫm */
+}
+#cat[data-species="robot"] {
+  --fur: #AEC2D8; --fur-dark: #8CA3BE; --fur-light: #C2D2E4;
+  --belly: #E8F0F8; --inner: #9FD8EA; --blush: #8FD3FF;
+}
+
+/* màu tô/viền lấy từ palette của loài */
+.c-fur { fill: var(--fur); }
+.c-fur-dark { fill: var(--fur-dark); }
+.c-fur-light { fill: var(--fur-light); }
+.c-belly { fill: var(--belly); }
+.c-inner { fill: var(--inner); }
+.c-blush { fill: var(--blush); }
+.c-nose { fill: var(--nose); }
+.c-paw { fill: var(--paw); }
+.s-fur { stroke: var(--fur); }
+.s-fur-dark { stroke: var(--fur-dark); }
+.s-belly { stroke: var(--belly); }
+.s-whisker { stroke: var(--whisker); }
+.lids { fill: var(--lid); }
+
+/* bộ phận theo loài: ẩn hết, bật đúng loài đang chọn */
+.sp { display: none; }
+#cat[data-species="cat"] .sp-cat,
+#cat[data-species="dog"] .sp-dog,
+#cat[data-species="fox"] .sp-fox,
+#cat[data-species="rabbit"] .sp-rabbit,
+#cat[data-species="ferret"] .sp-ferret,
+#cat[data-species="robot"] .sp-robot { display: block; }
+
+/* đèn ăng-ten robot nhấp nháy */
+#cat[data-species="robot"] .antenna-bulb { animation: pulse 1.8s ease-in-out infinite; }
 
 /* ============ SVG: trạng thái mặc định ============ */
 .ground-shadow { fill: rgba(122, 82, 40, .12); }

@@ -1,6 +1,8 @@
 # 🐱 Miu — Bạn đồng hành AI (Flutter, iOS/Android)
 
-Bản mobile của Miu. Nhân vật mèo chibi vẽ bằng `CustomPainter` (không cần asset), chat với AI qua backend Node (ở thư mục gốc repo), TTS tiếng Việt bằng `flutter_tts`.
+Bản mobile của Miu. Nhân vật chibi vẽ bằng `CustomPainter` (không cần asset), chat với AI qua backend Node (ở thư mục gốc repo), TTS tiếng Việt bằng `flutter_tts`.
+
+Có 6 nhân vật (🐱 Miu, 🐶 Bơ, 🦊 Cam, 🐰 Bông, 🦦 Xu, 🤖 Bíp) — chọn bằng thanh emoji trên sân khấu. Mỗi loài là một `SpeciesStyle` (bảng màu) + nhánh vẽ tai/đuôi/mũi riêng trong `cat_character.dart`; toàn bộ 28 cảm xúc dùng chung.
 
 ## Kiến trúc
 
