@@ -9,24 +9,72 @@ const sendBtn = document.getElementById("send-btn");
 const ttsBtn = document.getElementById("tts-toggle");
 const resetBtn = document.getElementById("reset-btn");
 
-const STATUS_TEXT = {
-  neutral: "đang thư giãn",
-  happy: "đang vui vẻ",
-  excited: "đang phấn khích!",
-  thinking: "đang suy nghĩ...",
-  sad: "hơi buồn một chút",
-  surprised: "ơ kìa?!",
-  sleepy: "buồn ngủ quá...",
-  love: "thấy ấm áp ghê~",
+/* ============ Emotion System: 7 nhóm / 28 trạng thái ============
+   group: nhóm cảm xúc — status: text hiển thị — blink: [min,max] ms giữa 2 lần chớp mắt */
+const EMOTIONS = {
+  // Nhóm 1 — Neutral & Attention
+  neutral:     { group: "neutral", status: "đang thư giãn",            blink: [2500, 6000] },
+  listening:   { group: "neutral", status: "đang lắng nghe...",        blink: [5000, 9000] },
+  pondering:   { group: "neutral", status: "đang suy nghĩ...",         blink: [4000, 7000] },
+  focused:     { group: "neutral", status: "đang tập trung cao độ",    blink: [7000, 11000] },
+  // Nhóm 2 — Positive
+  happy:       { group: "positive", status: "đang vui vẻ",             blink: [2500, 6000] },
+  laughing:    { group: "positive", status: "cười muốn xỉu luôn á",    blink: [2500, 6000] },
+  glee:        { group: "positive", status: "đang phấn khích!",        blink: [2000, 4500] },
+  awe:         { group: "positive", status: "oa, đỉnh quá đi!",        blink: [900, 1800] },
+  love:        { group: "positive", status: "thấy ấm áp ghê~",         blink: [2500, 6000] },
+  // Nhóm 3 — Negative
+  sad:         { group: "negative", status: "hơi buồn một chút",       blink: [3500, 7000] },
+  crying:      { group: "negative", status: "huhu buồn quá đi...",     blink: [4000, 8000] },
+  // Nhóm 4 — Angry / Frustration
+  angry:       { group: "angry", status: "hơi bực rồi đó nha",         blink: [3000, 6000] },
+  furious:     { group: "angry", status: "giận thật sự luôn!",         blink: [4000, 8000] },
+  frustrated:  { group: "angry", status: "bực mình ghê á",             blink: [2500, 5000] },
+  annoyed:     { group: "angry", status: "hơi khó chịu xíu",           blink: [4000, 8000] },
+  unimpressed: { group: "angry", status: "ừm... vậy hả",               blink: [5000, 9000] },
+  // Nhóm 5 — Fear & Anxiety
+  worried:     { group: "fear", status: "hơi lo lo...",                blink: [2500, 5000] },
+  nervous:     { group: "fear", status: "hồi hộp quá à",               blink: [1500, 3000] },
+  anxious:     { group: "fear", status: "lo lắng quá đi mất",          blink: [800, 1600] },
+  scared:      { group: "fear", status: "sợ quá meo ơi!",              blink: [1200, 2500] },
+  shocked:     { group: "fear", status: "trời ơi?!!",                  blink: [6000, 9000] },
+  surprised:   { group: "fear", status: "ơ kìa?!",                     blink: [3000, 6000] },
+  // Nhóm 6 — Tired / Low Energy
+  sleepy:      { group: "tired", status: "buồn ngủ quá...",            blink: [5000, 9000] },
+  tired:       { group: "tired", status: "mệt quá à...",               blink: [4000, 8000] },
+  bored:       { group: "tired", status: "chán ghê...",                blink: [6000, 10000] },
+  // Nhóm 7 — Suspicion / Judgement
+  skeptical:   { group: "suspicion", status: "cậu chắc chứ...?",       blink: [4000, 8000] },
+  suspicious:  { group: "suspicion", status: "có gì đó sai sai...",    blink: [4000, 8000] },
+  squint:      { group: "suspicion", status: "để nhìn kỹ coi...",      blink: [7000, 11000] },
 };
+
+const GROUP_LABELS = {
+  neutral: "🟢 Bình thường & chú ý",
+  positive: "😊 Tích cực",
+  negative: "😢 Buồn",
+  angry: "😠 Tức giận",
+  fear: "😨 Lo sợ",
+  tired: "😪 Mệt mỏi",
+  suspicion: "🤨 Nghi ngờ",
+};
+
+/* tên cũ từ contract 8 cảm xúc */
+const EMOTION_ALIASES = { excited: "glee", thinking: "pondering" };
+
+function normalizeEmotion(name) {
+  const n = EMOTION_ALIASES[name] || name;
+  return EMOTIONS[n] ? n : "neutral";
+}
 
 const GREETING = { emotion: "happy", message: "Meo meo~ Miu đây! Hôm nay của cậu thế nào, kể Miu nghe với~" };
 
 const PET_REACTIONS = [
   { emotion: "love", message: "Meo~ 💕 cậu xoa đầu Miu đó hả, thích ghê~" },
   { emotion: "happy", message: "Hihi, nhột quá à meo~" },
-  { emotion: "excited", message: "Nữa đi nữa đi! Miu thích được cưng lắm meo~" },
+  { emotion: "glee", message: "Nữa đi nữa đi! Miu thích được cưng lắm meo~" },
   { emotion: "surprised", message: "Meo?! Giật cả mình... à là cậu à~" },
+  { emotion: "laughing", message: "Hahaha nhột nhột nhột~ meo meo!" },
   { emotion: "love", message: "Grừ grừ~ (tiếng mèo kêu khi vui đó nha)" },
 ];
 
@@ -41,23 +89,26 @@ let ttsEnabled = localStorage.getItem("miu-tts") !== "0";
 /* ---------------- nhân vật ---------------- */
 
 function setMood(mood) {
-  cat.dataset.mood = mood;
-  statusEl.textContent = STATUS_TEXT[mood] || STATUS_TEXT.neutral;
+  const m = normalizeEmotion(mood);
+  cat.dataset.mood = m;
+  statusEl.textContent = EMOTIONS[m].status;
+  document.querySelectorAll(".mood-chip").forEach((c) => c.classList.toggle("active", c.dataset.mood === m));
 }
 
 function setTalking(on) {
   cat.dataset.talking = on ? "1" : "0";
   if (on) statusEl.textContent = "đang nói...";
-  else statusEl.textContent = STATUS_TEXT[cat.dataset.mood] || STATUS_TEXT.neutral;
+  else statusEl.textContent = (EMOTIONS[cat.dataset.mood] || EMOTIONS.neutral).status;
 }
 
 function refreshTalking() {
   setTalking(typing || speaking);
 }
 
-/* chớp mắt ngẫu nhiên */
+/* chớp mắt ngẫu nhiên — nhịp chớp theo cảm xúc hiện tại */
 (function blinkLoop() {
-  const delay = 2500 + Math.random() * 3500;
+  const [min, max] = (EMOTIONS[cat.dataset.mood] || EMOTIONS.neutral).blink;
+  const delay = min + Math.random() * (max - min);
   setTimeout(() => {
     cat.classList.add("blink");
     setTimeout(() => cat.classList.remove("blink"), 140);
@@ -65,20 +116,27 @@ function refreshTalking() {
   }, delay);
 })();
 
-/* ngủ gật khi không tương tác 60s */
+/* idle: chán sau 45s, ngủ gật sau 2 phút không tương tác */
+const IDLE_MOODS = ["bored", "sleepy"];
 setInterval(() => {
-  if (!pending && !typing && !speaking && Date.now() - lastActivity > 60_000 && cat.dataset.mood !== "sleepy") {
-    setMood("sleepy");
-  }
+  if (pending || typing || speaking) return;
+  const idle = Date.now() - lastActivity;
+  if (idle > 120_000 && cat.dataset.mood !== "sleepy") setMood("sleepy");
+  else if (idle > 45_000 && idle <= 120_000 && !IDLE_MOODS.includes(cat.dataset.mood)) setMood("bored");
 }, 5000);
 
 function wake() {
   lastActivity = Date.now();
-  if (cat.dataset.mood === "sleepy") setMood("neutral");
+  if (IDLE_MOODS.includes(cat.dataset.mood)) setMood("neutral");
 }
 
 document.addEventListener("pointerdown", wake);
-input.addEventListener("input", wake);
+
+/* đang gõ → Miu lắng nghe */
+input.addEventListener("input", () => {
+  wake();
+  if (!pending && !typing && !speaking && input.value.trim()) setMood("listening");
+});
 
 /* vuốt ve: bấm vào nhân vật */
 cat.addEventListener("click", () => {
@@ -181,7 +239,7 @@ form.addEventListener("submit", async (e) => {
 
   pending = true;
   sendBtn.disabled = true;
-  setMood("thinking");
+  setMood("pondering");
   const indicator = addTypingIndicator();
 
   try {
@@ -225,6 +283,43 @@ resetBtn.addEventListener("click", () => {
   speechSynthesis.cancel();
   speaking = false;
   greet();
+});
+
+/* ---------------- bảng thử cảm xúc ---------------- */
+
+const moodToggle = document.getElementById("mood-toggle");
+const moodPanel = document.getElementById("mood-panel");
+
+(function buildMoodPanel() {
+  for (const [group, label] of Object.entries(GROUP_LABELS)) {
+    const title = document.createElement("div");
+    title.className = "mood-group-title";
+    title.textContent = label;
+    moodPanel.appendChild(title);
+
+    const chips = document.createElement("div");
+    chips.className = "mood-chips";
+    for (const [name, def] of Object.entries(EMOTIONS)) {
+      if (def.group !== group) continue;
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "mood-chip";
+      chip.dataset.mood = name;
+      chip.textContent = name;
+      chip.title = def.status;
+      chip.addEventListener("click", () => {
+        lastActivity = Date.now();
+        setMood(name);
+      });
+      chips.appendChild(chip);
+    }
+    moodPanel.appendChild(chips);
+  }
+})();
+
+moodToggle.addEventListener("click", (e) => {
+  e.stopPropagation();
+  moodPanel.classList.toggle("hidden");
 });
 
 /* ---------------- khởi động ---------------- */

@@ -37,6 +37,7 @@ body {
 
 /* ============ sân khấu nhân vật ============ */
 .stage {
+  position: relative;
   background: linear-gradient(180deg, #FFFDF8 0%, #FFF4E2 100%);
   border: 2px solid var(--border-soft);
   border-radius: 26px;
@@ -45,6 +46,56 @@ body {
   text-align: center;
   flex: 0 0 auto;
 }
+
+/* ---- bảng thử cảm xúc ---- */
+.mood-toggle {
+  position: absolute;
+  top: 10px; right: 10px;
+  width: 38px; height: 38px;
+  border: 2px solid var(--border-soft);
+  border-radius: 50%;
+  background: #fff;
+  font-size: 17px;
+  cursor: pointer;
+  transition: transform .12s;
+}
+.mood-toggle:hover { transform: scale(1.1); }
+
+.mood-panel {
+  max-height: 168px;
+  overflow-y: auto;
+  background: #FFFBF3;
+  border: 2px solid var(--border-soft);
+  border-radius: 18px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  text-align: left;
+}
+.mood-panel.hidden { display: none; }
+
+.mood-group-title {
+  font-family: "Baloo 2", "Nunito", sans-serif;
+  font-size: 13px;
+  color: #A5754A;
+  margin: 8px 0 5px;
+}
+.mood-group-title:first-child { margin-top: 0; }
+
+.mood-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+
+.mood-chip {
+  border: 1.5px solid var(--border-soft);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12.5px;
+  padding: 3px 10px;
+  cursor: pointer;
+  transition: background .12s, border-color .12s;
+}
+.mood-chip:hover { border-color: var(--accent); }
+.mood-chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 
 #cat {
   width: min(240px, 58vw);
@@ -101,48 +152,51 @@ body {
 .eyes-normal { transform-box: fill-box; transform-origin: center; transition: transform .25s ease; }
 
 /* ẩn mọi biến thể — bật lại theo mood */
-.eyes-happy, .eyes-sleepy, .eyes-surprised, .eyes-love,
-.brows-sad, .fx-tear,
-.mouth-sad, .mouth-o, .mouth-open,
-.fx-hearts, .fx-zzz, .fx-sparkles, .fx-thought { display: none; }
+.eyes-happy, .eyes-sleepy, .eyes-surprised, .eyes-love, .eyes-squint, .eyes-shut,
+.lid, .brows-sad, .brows-angry, .brow-raised, .fx-tear,
+.mouth-sad, .mouth-o, .mouth-open, .mouth-flat, .mouth-wavy, .mouth-laugh,
+.fx { display: none; }
 
-/* ============ mood: happy / excited ============ */
-#cat[data-mood="happy"] .eyes-normal,
-#cat[data-mood="excited"] .eyes-normal { display: none; }
-#cat[data-mood="happy"] .eyes-happy,
-#cat[data-mood="excited"] .eyes-happy { display: block; }
+.lid { transform-box: fill-box; transform-origin: center top; }
+.eyes-shut, .eyes-squint, .eyes-surprised { transform-box: fill-box; transform-origin: center; }
 
-#cat[data-mood="excited"] .fx-sparkles { display: block; }
-#cat[data-mood="excited"] #cat-root { animation: bob-fast .55s ease-in-out infinite; }
+/* =====================================================================
+   EMOTION SYSTEM — 7 nhóm / 28 trạng thái
+   ===================================================================== */
 
-/* ============ mood: thinking ============ */
-#cat[data-mood="thinking"] .eyes-normal { transform: translate(4px, -6px); }
-#cat[data-mood="thinking"] .fx-thought { display: block; }
+/* ---------- Nhóm 1: Neutral & Attention ---------- */
+/* neutral: trạng thái mặc định, không cần rule riêng */
 
-/* ============ mood: sad ============ */
-#cat[data-mood="sad"] .brows-sad { display: block; }
-#cat[data-mood="sad"] .fx-tear { display: block; animation: tear 2.4s ease-in-out infinite; }
-#cat[data-mood="sad"] .mouth-smile { display: none; }
-#cat[data-mood="sad"] .mouth-sad { display: block; }
-#cat[data-mood="sad"] .eyes-normal { transform: translate(0, 4px); }
-#cat[data-mood="sad"] .blush { opacity: .3; }
+#cat[data-mood="listening"] .eyes-normal { transform: scale(1.07); }
+#cat[data-mood="listening"] .ear-left  { animation: none; transform: rotate(-5deg); }
+#cat[data-mood="listening"] .ear-right { animation: none; transform: rotate(5deg); }
 
-/* ============ mood: surprised ============ */
-#cat[data-mood="surprised"] .eyes-normal,
-#cat[data-mood="surprised"] .mouth-smile { display: none; }
-#cat[data-mood="surprised"] .eyes-surprised,
-#cat[data-mood="surprised"] .mouth-o { display: block; }
+#cat[data-mood="pondering"] .eyes-normal { transform: translate(4px, -6px) scale(.94); }
+#cat[data-mood="pondering"] .fx-thought { display: block; }
+#cat[data-mood="pondering"] .d1 { animation: pulse 1.4s ease-in-out infinite; }
+#cat[data-mood="pondering"] .d2 { animation: pulse 1.4s ease-in-out .25s infinite; }
+#cat[data-mood="pondering"] .d3 { animation: pulse 1.4s ease-in-out .5s infinite; }
 
-/* ============ mood: sleepy ============ */
-#cat[data-mood="sleepy"] .eyes-normal { display: none; }
-#cat[data-mood="sleepy"] .eyes-sleepy { display: block; }
-#cat[data-mood="sleepy"] .fx-zzz { display: block; }
-#cat[data-mood="sleepy"] #cat-root { animation: bob 5.5s ease-in-out infinite; }
-#cat[data-mood="sleepy"] .fx-zzz .z1 { animation: floatz 2.8s ease-in-out infinite; }
-#cat[data-mood="sleepy"] .fx-zzz .z2 { animation: floatz 2.8s ease-in-out .5s infinite; }
-#cat[data-mood="sleepy"] .fx-zzz .z3 { animation: floatz 2.8s ease-in-out 1s infinite; }
+#cat[data-mood="focused"] .eyes-normal, #cat[data-mood="focused"] .mouth-smile { display: none; }
+#cat[data-mood="focused"] .eyes-squint, #cat[data-mood="focused"] .mouth-flat { display: block; }
+#cat[data-mood="focused"] #cat-root { animation: bob 4.5s ease-in-out infinite; }
 
-/* ============ mood: love ============ */
+/* ---------- Nhóm 2: Positive ---------- */
+#cat:is([data-mood="happy"], [data-mood="laughing"], [data-mood="glee"]) .eyes-normal { display: none; }
+#cat:is([data-mood="happy"], [data-mood="laughing"], [data-mood="glee"]) .eyes-happy { display: block; }
+
+#cat[data-mood="laughing"] .mouth-smile { display: none; }
+#cat[data-mood="laughing"] .mouth-laugh { display: block; }
+#cat[data-mood="laughing"] #cat-root { animation: giggle .4s ease-in-out infinite; }
+
+#cat[data-mood="glee"] .fx-sparkles { display: block; }
+#cat[data-mood="glee"] #cat-root { animation: bob-fast .55s ease-in-out infinite; }
+
+#cat[data-mood="awe"] .eyes-normal, #cat[data-mood="awe"] .mouth-smile { display: none; }
+#cat[data-mood="awe"] .eyes-surprised, #cat[data-mood="awe"] .mouth-o,
+#cat[data-mood="awe"] .fx-sparkles { display: block; }
+#cat[data-mood="awe"] .eyes-surprised { animation: heartbeat 1.6s ease-in-out infinite; }
+
 #cat[data-mood="love"] .eyes-normal { display: none; }
 #cat[data-mood="love"] .eyes-love { display: block; animation: heartbeat 1s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 #cat[data-mood="love"] .fx-hearts { display: block; }
@@ -150,26 +204,115 @@ body {
 #cat[data-mood="love"] .fx-hearts .h2 { animation: floath 2.2s ease-in-out .4s infinite; }
 #cat[data-mood="love"] .fx-hearts .h3 { animation: floath 2.2s ease-in-out .9s infinite; }
 
-/* ============ nói chuyện (đè lên mọi mood) ============ */
-#cat[data-talking="1"] .mouth-smile,
-#cat[data-talking="1"] .mouth-sad,
-#cat[data-talking="1"] .mouth-o { display: none; }
-#cat[data-talking="1"] .mouth-open {
+/* lấp lánh: dùng chung cho glee + awe */
+#cat:is([data-mood="glee"], [data-mood="awe"]) .s1 { animation: twinkle 1.1s ease-in-out infinite; }
+#cat:is([data-mood="glee"], [data-mood="awe"]) .s2 { animation: twinkle 1.1s ease-in-out .3s infinite; }
+#cat:is([data-mood="glee"], [data-mood="awe"]) .s3 { animation: twinkle 1.1s ease-in-out .6s infinite; }
+#cat:is([data-mood="glee"], [data-mood="awe"]) .s4 { animation: twinkle 1.1s ease-in-out .15s infinite; }
+
+/* ---------- Nhóm 3: Negative ---------- */
+#cat[data-mood="sad"] .brows-sad { display: block; }
+#cat[data-mood="sad"] .fx-tear { display: block; animation: tear 2.4s ease-in-out infinite; }
+#cat[data-mood="sad"] .eyes-normal { transform: translate(0, 4px); }
+
+#cat[data-mood="crying"] .eyes-normal, #cat[data-mood="crying"] .mouth-smile { display: none; }
+#cat[data-mood="crying"] .eyes-shut, #cat[data-mood="crying"] .brows-sad,
+#cat[data-mood="crying"] .fx-tears { display: block; }
+#cat[data-mood="crying"] .fx-tears .t1 { animation: tearfall 1.1s ease-in infinite; }
+#cat[data-mood="crying"] .fx-tears .t2 { animation: tearfall 1.1s ease-in .55s infinite; }
+#cat[data-mood="crying"] #cat-root { animation: bob 5s ease-in-out infinite; }
+
+#cat:is([data-mood="sad"], [data-mood="crying"]) .mouth-smile { display: none; }
+#cat:is([data-mood="sad"], [data-mood="crying"]) .mouth-sad { display: block; }
+#cat:is([data-mood="sad"], [data-mood="crying"], [data-mood="worried"]) .blush { opacity: .3; }
+
+/* ---------- Nhóm 4: Angry / Frustration ---------- */
+#cat:is([data-mood="angry"], [data-mood="furious"], [data-mood="frustrated"]) .brows-angry { display: block; }
+#cat:is([data-mood="angry"], [data-mood="furious"], [data-mood="frustrated"]) .blush { opacity: 0; }
+
+#cat[data-mood="angry"] .eyes-normal { transform: translate(0, 3px); }
+#cat:is([data-mood="angry"], [data-mood="furious"]) .mouth-smile { display: none; }
+#cat:is([data-mood="angry"], [data-mood="furious"]) .mouth-sad { display: block; }
+
+#cat[data-mood="furious"] .eyes-normal { display: none; }
+#cat[data-mood="furious"] .eyes-squint, #cat[data-mood="furious"] .fx-anger { display: block; }
+#cat[data-mood="furious"] .fx-anger { animation: angerpulse .7s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+#cat[data-mood="furious"] #cat-root { animation: shake .3s linear infinite; }
+
+#cat[data-mood="frustrated"] .mouth-smile { display: none; }
+#cat[data-mood="frustrated"] .mouth-wavy { display: block; }
+#cat[data-mood="frustrated"] #cat-root { animation: shake-soft .5s linear infinite; }
+
+#cat[data-mood="annoyed"] .lid { display: block; }
+#cat[data-mood="annoyed"] .lid-left  { transform: scaleY(.5); }
+#cat[data-mood="annoyed"] .lid-right { transform: scaleY(.32); }
+
+#cat[data-mood="unimpressed"] .lid { display: block; }
+#cat[data-mood="unimpressed"] .lid-left  { transform: scaleY(.42); }
+#cat[data-mood="unimpressed"] .lid-right { transform: scaleY(.55); }
+
+#cat:is([data-mood="annoyed"], [data-mood="unimpressed"]) .mouth-smile { display: none; }
+#cat:is([data-mood="annoyed"], [data-mood="unimpressed"]) .mouth-flat { display: block; }
+
+/* ---------- Nhóm 5: Fear & Anxiety ---------- */
+#cat:is([data-mood="worried"], [data-mood="nervous"], [data-mood="anxious"]) .brows-sad { display: block; }
+#cat:is([data-mood="worried"], [data-mood="nervous"], [data-mood="anxious"], [data-mood="scared"]) .mouth-smile { display: none; }
+#cat:is([data-mood="worried"], [data-mood="nervous"], [data-mood="anxious"], [data-mood="scared"]) .mouth-wavy { display: block; }
+
+#cat:is([data-mood="nervous"], [data-mood="anxious"], [data-mood="scared"]) .fx-sweat {
   display: block;
+  animation: sweatdrop 1.6s ease-in infinite;
+}
+
+#cat:is([data-mood="anxious"], [data-mood="scared"]) #cat-root { animation: tremble .18s linear infinite; }
+
+#cat:is([data-mood="scared"], [data-mood="shocked"], [data-mood="surprised"]) .eyes-normal { display: none; }
+#cat:is([data-mood="scared"], [data-mood="shocked"], [data-mood="surprised"]) .eyes-surprised { display: block; }
+
+#cat:is([data-mood="shocked"], [data-mood="surprised"]) .mouth-smile { display: none; }
+#cat:is([data-mood="shocked"], [data-mood="surprised"]) .mouth-o { display: block; }
+
+#cat:is([data-mood="shocked"], [data-mood="scared"]) .fx-shock { display: block; animation: twinkle .5s ease-in-out infinite; }
+#cat[data-mood="shocked"] .eyes-surprised { transform: scale(1.15); }
+#cat[data-mood="shocked"] #cat-root { animation: none; }
+
+/* ---------- Nhóm 6: Tired / Low Energy ---------- */
+#cat[data-mood="sleepy"] .eyes-normal { display: none; }
+#cat[data-mood="sleepy"] .eyes-sleepy { display: block; }
+#cat[data-mood="sleepy"] .fx-zzz { display: block; }
+#cat[data-mood="sleepy"] .fx-zzz .z1 { animation: floatz 2.8s ease-in-out infinite; }
+#cat[data-mood="sleepy"] .fx-zzz .z2 { animation: floatz 2.8s ease-in-out .5s infinite; }
+#cat[data-mood="sleepy"] .fx-zzz .z3 { animation: floatz 2.8s ease-in-out 1s infinite; }
+#cat[data-mood="sleepy"] #cat-root { animation: bob 5.5s ease-in-out infinite; }
+
+#cat[data-mood="tired"] .lid { display: block; transform: scaleY(.5); }
+#cat[data-mood="bored"] .lid { display: block; transform: scaleY(.58); }
+#cat:is([data-mood="tired"], [data-mood="bored"]) .mouth-smile { display: none; }
+#cat:is([data-mood="tired"], [data-mood="bored"]) .mouth-flat { display: block; }
+#cat:is([data-mood="tired"], [data-mood="bored"]) #cat-root { animation: bob 4.8s ease-in-out infinite; }
+
+/* ---------- Nhóm 7: Suspicion / Judgement ---------- */
+#cat[data-mood="skeptical"] .lid-left { display: block; transform: scaleY(.45); }
+#cat[data-mood="skeptical"] .brow-raised { display: block; }
+
+#cat[data-mood="suspicious"] .lid { display: block; transform: scaleY(.45); }
+#cat[data-mood="suspicious"] .eyes-normal { transform: translate(-5px, 0); }
+#cat[data-mood="suspicious"] .fx-question { display: block; animation: pulse 1.6s ease-in-out infinite; }
+
+#cat[data-mood="squint"] .eyes-normal { display: none; }
+#cat[data-mood="squint"] .eyes-squint { display: block; }
+
+#cat:is([data-mood="skeptical"], [data-mood="suspicious"], [data-mood="squint"]) .mouth-smile { display: none; }
+#cat:is([data-mood="skeptical"], [data-mood="suspicious"], [data-mood="squint"]) .mouth-flat { display: block; }
+
+/* ============ nói chuyện (đè lên mọi mood) ============ */
+#cat[data-talking="1"] .mouth { display: none !important; }
+#cat[data-talking="1"] .mouth-open {
+  display: block !important;
   transform-box: fill-box;
   transform-origin: center top;
   animation: chomp .3s ease-in-out infinite;
 }
-
-/* ============ hiệu ứng lấp lánh / suy nghĩ ============ */
-#cat[data-mood="excited"] .s1 { animation: twinkle 1.1s ease-in-out infinite; }
-#cat[data-mood="excited"] .s2 { animation: twinkle 1.1s ease-in-out .3s infinite; }
-#cat[data-mood="excited"] .s3 { animation: twinkle 1.1s ease-in-out .6s infinite; }
-#cat[data-mood="excited"] .s4 { animation: twinkle 1.1s ease-in-out .15s infinite; }
-
-#cat[data-mood="thinking"] .d1 { animation: pulse 1.4s ease-in-out infinite; }
-#cat[data-mood="thinking"] .d2 { animation: pulse 1.4s ease-in-out .25s infinite; }
-#cat[data-mood="thinking"] .d3 { animation: pulse 1.4s ease-in-out .5s infinite; }
 
 /* ============ keyframes ============ */
 @keyframes bob       { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
@@ -183,6 +326,12 @@ body {
 @keyframes pulse     { 0%,100% { opacity: .25; } 50% { opacity: 1; } }
 @keyframes heartbeat { 0%,100% { transform: scale(1); } 50% { transform: scale(1.15); } }
 @keyframes tear      { 0%,100% { opacity: 0; transform: translateY(0); } 30% { opacity: 1; } 80% { opacity: 1; transform: translateY(8px); } }
+@keyframes tearfall  { 0% { opacity: 0; transform: translateY(0); } 15% { opacity: 1; } 100% { opacity: 0; transform: translateY(26px); } }
+@keyframes sweatdrop { 0% { opacity: 0; transform: translateY(0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(14px); } }
+@keyframes shake      { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+@keyframes shake-soft { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-1.5px); } 75% { transform: translateX(1.5px); } }
+@keyframes tremble    { 0%,100% { transform: translate(0, 0); } 25% { transform: translate(-1.5px, .5px); } 50% { transform: translate(1px, -.5px); } 75% { transform: translate(-1px, .5px); } }
+@keyframes giggle     { 0%,100% { transform: scaleY(1); } 50% { transform: scaleY(.95) translateY(3px); } }
 
 /* ============ khung chat ============ */
 .chat {

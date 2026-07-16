@@ -66,14 +66,41 @@ class ChatBubbleData {
 }
 
 const _statusText = {
+  // Nhóm 1 — Neutral & Attention
   CatMood.neutral: 'đang thư giãn',
+  CatMood.listening: 'đang lắng nghe...',
+  CatMood.pondering: 'đang suy nghĩ...',
+  CatMood.focused: 'đang tập trung cao độ',
+  // Nhóm 2 — Positive
   CatMood.happy: 'đang vui vẻ',
-  CatMood.excited: 'đang phấn khích!',
-  CatMood.thinking: 'đang suy nghĩ...',
-  CatMood.sad: 'hơi buồn một chút',
-  CatMood.surprised: 'ơ kìa?!',
-  CatMood.sleepy: 'buồn ngủ quá...',
+  CatMood.laughing: 'cười muốn xỉu luôn á',
+  CatMood.glee: 'đang phấn khích!',
+  CatMood.awe: 'oa, đỉnh quá đi!',
   CatMood.love: 'thấy ấm áp ghê~',
+  // Nhóm 3 — Negative
+  CatMood.sad: 'hơi buồn một chút',
+  CatMood.crying: 'huhu buồn quá đi...',
+  // Nhóm 4 — Angry / Frustration
+  CatMood.angry: 'hơi bực rồi đó nha',
+  CatMood.furious: 'giận thật sự luôn!',
+  CatMood.frustrated: 'bực mình ghê á',
+  CatMood.annoyed: 'hơi khó chịu xíu',
+  CatMood.unimpressed: 'ừm... vậy hả',
+  // Nhóm 5 — Fear & Anxiety
+  CatMood.worried: 'hơi lo lo...',
+  CatMood.nervous: 'hồi hộp quá à',
+  CatMood.anxious: 'lo lắng quá đi mất',
+  CatMood.scared: 'sợ quá meo ơi!',
+  CatMood.shocked: 'trời ơi?!!',
+  CatMood.surprised: 'ơ kìa?!',
+  // Nhóm 6 — Tired / Low Energy
+  CatMood.sleepy: 'buồn ngủ quá...',
+  CatMood.tired: 'mệt quá à...',
+  CatMood.bored: 'chán ghê...',
+  // Nhóm 7 — Suspicion / Judgement
+  CatMood.skeptical: 'cậu chắc chứ...?',
+  CatMood.suspicious: 'có gì đó sai sai...',
+  CatMood.squint: 'để nhìn kỹ coi...',
 };
 
 const _greeting = (
@@ -85,10 +112,11 @@ const _petReactions = [
   (emotion: CatMood.love, message: 'Meo~ 💕 cậu xoa đầu Miu đó hả, thích ghê~'),
   (emotion: CatMood.happy, message: 'Hihi, nhột quá à meo~'),
   (
-    emotion: CatMood.excited,
+    emotion: CatMood.glee,
     message: 'Nữa đi nữa đi! Miu thích được cưng lắm meo~'
   ),
   (emotion: CatMood.surprised, message: 'Meo?! Giật cả mình... à là cậu à~'),
+  (emotion: CatMood.laughing, message: 'Hahaha nhột nhột nhột~ meo meo!'),
   (emotion: CatMood.love, message: 'Grừ grừ~ (tiếng mèo kêu khi vui đó nha)'),
 ];
 
@@ -125,11 +153,15 @@ class _ChatScreenState extends State<ChatScreen> {
     super.initState();
     _setupTts();
     _idleTimer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (!_pending &&
-          !_talking &&
-          _mood != CatMood.sleepy &&
-          DateTime.now().difference(_lastActivity).inSeconds > 60) {
+      if (_pending || _talking) return;
+      final idle = DateTime.now().difference(_lastActivity).inSeconds;
+      if (idle > 120 && _mood != CatMood.sleepy) {
         setState(() => _mood = CatMood.sleepy);
+      } else if (idle > 45 &&
+          idle <= 120 &&
+          _mood != CatMood.bored &&
+          _mood != CatMood.sleepy) {
+        setState(() => _mood = CatMood.bored);
       }
     });
     _greet();
@@ -162,7 +194,9 @@ class _ChatScreenState extends State<ChatScreen> {
 
   void _wake() {
     _lastActivity = DateTime.now();
-    if (_mood == CatMood.sleepy) setState(() => _mood = CatMood.neutral);
+    if (_mood == CatMood.sleepy || _mood == CatMood.bored) {
+      setState(() => _mood = CatMood.neutral);
+    }
   }
 
   void _greet() {
@@ -234,7 +268,7 @@ class _ChatScreenState extends State<ChatScreen> {
       _bubbles.add(ChatBubbleData(BubbleKind.user, text));
       _history.add({'role': 'user', 'content': text});
       _pending = true;
-      _mood = CatMood.thinking;
+      _mood = CatMood.pondering;
     });
     _scrollToBottom();
 

@@ -54,6 +54,23 @@ async function resolveModel(spec) {
 
 const model = await resolveModel(MODEL_SPEC);
 
+// ================== Emotion System: 7 nhóm / 28 trạng thái ==================
+// Client (web + Flutter) render animation theo đúng các tên này.
+const EMOTION_GROUPS = {
+  neutral:   ["neutral", "listening", "pondering", "focused"],
+  positive:  ["happy", "laughing", "glee", "awe", "love"],
+  negative:  ["sad", "crying"],
+  angry:     ["angry", "furious", "frustrated", "annoyed", "unimpressed"],
+  fear:      ["worried", "nervous", "anxious", "scared", "shocked", "surprised"],
+  tired:     ["sleepy", "tired", "bored"],
+  suspicion: ["skeptical", "suspicious", "squint"],
+};
+
+const EMOTIONS = Object.values(EMOTION_GROUPS).flat();
+
+// Tên cũ từ contract 8 cảm xúc — vẫn chấp nhận nếu client/history gửi lên.
+const EMOTION_ALIASES = { excited: "glee", thinking: "pondering" };
+
 const SYSTEM_PROMPT = `Bạn là Miu — một chú mèo ảo đáng yêu, bạn đồng hành của người dùng trong ứng dụng này.
 
 Tính cách:
@@ -66,13 +83,19 @@ Tính cách:
 Cách trả lời:
 - Tiếng Việt tự nhiên, thân mật, NGẮN như tin nhắn chat: 1–3 câu. Không markdown, không liệt kê trừ khi được yêu cầu.
 - Khi người dùng cần thông tin hay giúp đỡ nghiêm túc: trả lời hữu ích, chính xác trước, dễ thương sau.
-- Chọn "emotion" khớp với nội dung câu trả lời.`;
-
-const EMOTIONS = ["happy", "excited", "thinking", "sad", "surprised", "sleepy", "love", "neutral"];
+- Chọn "emotion" khớp với nội dung câu trả lời, theo 7 nhóm sau:
+  • Bình thường & chú ý: neutral (mặc định), listening (đang lắng nghe), pondering (đang suy nghĩ/tò mò), focused (tập trung đọc/xử lý).
+  • Tích cực: happy (vui, thân thiện), laughing (cười lớn khi có joke), glee (phấn khích, được khen, thành công lớn), awe (trầm trồ trước điều thú vị), love (yêu thương, ấm áp).
+  • Buồn: sad (buồn/đồng cảm nhẹ, xin lỗi), crying (đồng cảm rất mạnh).
+  • Tức giận: angry (khó chịu khi bị nói tục/spam), furious (giận dữ — hiếm dùng), frustrated (bực vì sự cố, lỗi), annoyed (khó chịu nhẹ khi bị hỏi lặp/trêu), unimpressed ("vậy hả..." khi joke nhạt).
+  • Lo sợ: worried (lo cho user), nervous (hồi hộp, căng thẳng), anxious (lo lắng cao), scared (hoảng sợ, chuyện kinh dị), shocked (bất ngờ mạnh), surprised (ngạc nhiên thường).
+  • Mệt mỏi: sleepy (buồn ngủ), tired (mệt), bored (chán).
+  • Nghi ngờ: skeptical ("cậu chắc chứ?"), suspicious (nghi ngờ mạnh, có gì đó sai sai), squint (nheo mắt quan sát kỹ).
+- Đa số hội thoại thường chỉ cần: neutral, happy, glee, pondering, sad, surprised, love. Các cảm xúc mạnh (furious, crying, shocked...) chỉ dùng khi ngữ cảnh thật sự tương xứng.`;
 
 const ResponseSchema = z.object({
   emotion: z.enum(EMOTIONS).describe(
-    "Cảm xúc của Miu: happy (vui), excited (phấn khích), thinking (suy nghĩ/tò mò), sad (buồn/đồng cảm), surprised (ngạc nhiên), sleepy (buồn ngủ), love (yêu thương), neutral (bình thường)"
+    "Cảm xúc của Miu — một trong 28 trạng thái thuộc 7 nhóm (neutral/attention, positive, negative, angry, fear, tired, suspicion) đã mô tả trong system prompt"
   ),
   message: z.string().describe("Câu trả lời của Miu, 1-3 câu tiếng Việt, không markdown"),
 });
@@ -183,6 +206,9 @@ async function serveStatic(req, res) {
 
 const server = http.createServer((req, res) => {
   if (req.method === "POST" && req.url === "/api/chat") return handleChat(req, res);
+  if (req.method === "GET" && req.url === "/api/emotions") {
+    return sendJson(res, 200, { groups: EMOTION_GROUPS, emotions: EMOTIONS, aliases: EMOTION_ALIASES });
+  }
   if (req.method === "GET") return serveStatic(req, res);
   res.writeHead(405);
   res.end();

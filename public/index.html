@@ -109,11 +109,48 @@
             <path d="M202 136 C186 122 192 104 202 114 C212 104 218 122 202 136 Z"/>
           </g>
 
+          <!-- mắt nheo thành khe ngang (focused / squint / furious) -->
+          <g class="eyes eyes-squint" fill="none" stroke="#3E2E23" stroke-width="7" stroke-linecap="round">
+            <line x1="104" y1="124" x2="132" y2="124"/>
+            <line x1="188" y1="124" x2="216" y2="124"/>
+          </g>
+
+          <!-- mắt nhắm chặt kiểu >< (crying) -->
+          <g class="eyes eyes-shut" fill="none" stroke="#3E2E23" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M106 114 L130 124 L106 134"/>
+            <path d="M214 114 L190 124 L214 134"/>
+          </g>
+
+          <!-- mí mắt sụp (tired/bored/annoyed/unimpressed/skeptical/suspicious) — cùng màu lông, scaleY theo mood -->
+          <g class="lids" fill="#F5AE5C">
+            <rect class="lid lid-left"  x="103" y="106" width="30" height="34" rx="6"/>
+            <rect class="lid lid-right" x="187" y="106" width="30" height="34" rx="6"/>
+          </g>
+
           <g class="brows-sad" stroke="#3E2E23" stroke-width="4" stroke-linecap="round">
             <line x1="101" y1="103" x2="130" y2="111"/>
             <line x1="219" y1="103" x2="190" y2="111"/>
           </g>
+
+          <!-- mày xếch (angry/furious/frustrated) -->
+          <g class="brows-angry" stroke="#3E2E23" stroke-width="5" stroke-linecap="round">
+            <line x1="100" y1="104" x2="133" y2="117"/>
+            <line x1="220" y1="104" x2="187" y2="117"/>
+          </g>
+
+          <!-- một bên mày nhướn lên (skeptical) -->
+          <path class="brow-raised" d="M186 97 Q202 86 218 97" fill="none" stroke="#3E2E23" stroke-width="5" stroke-linecap="round"/>
+
           <path class="fx-tear" d="M208 142 q7 10 0 15 q-8 -5 0 -15" fill="#8FD3FF"/>
+
+          <!-- hai dòng nước mắt (crying) -->
+          <g class="fx fx-tears" fill="#8FD3FF">
+            <path class="t1" d="M112 140 q6 9 0 14 q-7 -5 0 -14"/>
+            <path class="t2" d="M208 140 q6 9 0 14 q-7 -5 0 -14"/>
+          </g>
+
+          <!-- giọt mồ hôi (nervous/anxious/scared) -->
+          <path class="fx fx-sweat" d="M247 96 q9 12 0 18 q-10 -6 0 -18" fill="#8FD3FF"/>
 
           <!-- mũi + nhân trung -->
           <path d="M151 155 Q160 148 169 155 Q160 166 151 155 Z" fill="#E5735B"/>
@@ -131,6 +168,17 @@
           <g class="mouth mouth-open">
             <ellipse cx="160" cy="181" rx="13" ry="10" fill="#6E3226"/>
             <ellipse cx="160" cy="186" rx="7" ry="4.5" fill="#FF9A8A"/>
+          </g>
+
+          <line class="mouth mouth-flat" x1="148" y1="178" x2="172" y2="178"
+                stroke="#3E2E23" stroke-width="4" stroke-linecap="round"/>
+
+          <path class="mouth mouth-wavy" d="M146 178 Q151 172 156 178 Q161 184 166 178 Q171 172 176 178"
+                fill="none" stroke="#3E2E23" stroke-width="4" stroke-linecap="round"/>
+
+          <g class="mouth mouth-laugh">
+            <path d="M143 172 Q160 198 177 172 Z" fill="#6E3226"/>
+            <ellipse cx="160" cy="185" rx="7" ry="4" fill="#FF9A8A"/>
           </g>
         </g><!-- /head -->
 
@@ -160,6 +208,28 @@
           <circle class="d3" cx="266" cy="27" r="9"/>
         </g>
 
+        <!-- dấu tức giận 💢 (furious) -->
+        <g class="fx fx-anger" fill="none" stroke="#FF6B6B" stroke-width="5" stroke-linecap="round">
+          <path d="M248 34 q7 6 3 13"/>
+          <path d="M268 38 q6 7 1 13"/>
+          <path d="M244 52 q6 6 12 4"/>
+          <path d="M262 58 q7 4 13 0"/>
+        </g>
+
+        <!-- tia giật mình (shocked/scared) -->
+        <g class="fx fx-shock" stroke="#FFB94D" stroke-width="4" stroke-linecap="round">
+          <line x1="58" y1="68" x2="42" y2="58"/>
+          <line x1="64" y1="94" x2="46" y2="92"/>
+          <line x1="262" y1="68" x2="278" y2="58"/>
+          <line x1="256" y1="94" x2="274" y2="92"/>
+          <line x1="82" y1="44" x2="70" y2="30"/>
+          <line x1="238" y1="44" x2="250" y2="30"/>
+        </g>
+
+        <!-- dấu hỏi (suspicious) -->
+        <text class="fx fx-question" x="242" y="62" font-family="'Baloo 2', sans-serif"
+              font-weight="700" font-size="36" fill="#B9A8D9">?</text>
+
       </g><!-- /cat-root -->
     </svg>
 
@@ -167,6 +237,9 @@
       <h1>Miu</h1>
       <span id="status" class="status">đang vui vẻ</span>
     </div>
+
+    <button type="button" id="mood-toggle" class="mood-toggle" title="Thử các cảm xúc của Miu">🎭</button>
+    <div id="mood-panel" class="mood-panel hidden" aria-label="Bảng cảm xúc"></div>
   </section>
 
   <!-- ======================= KHUNG CHAT ======================= -->

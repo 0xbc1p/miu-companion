@@ -3,13 +3,73 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
-/// Cảm xúc của Miu — trùng với enum `emotion` mà server trả về.
-enum CatMood { neutral, happy, excited, thinking, sad, surprised, sleepy, love }
+/// 7 nhóm cảm xúc của Emotion System.
+enum CatMoodGroup { neutral, positive, negative, angry, fear, tired, suspicion }
 
-CatMood catMoodFrom(String s) => CatMood.values.firstWhere(
+/// Cảm xúc của Miu — trùng với enum `emotion` mà server trả về
+/// (7 nhóm / 28 trạng thái).
+enum CatMood {
+  // Nhóm 1 — Neutral & Attention
+  neutral(CatMoodGroup.neutral),
+  listening(CatMoodGroup.neutral),
+  pondering(CatMoodGroup.neutral),
+  focused(CatMoodGroup.neutral),
+  // Nhóm 2 — Positive
+  happy(CatMoodGroup.positive),
+  laughing(CatMoodGroup.positive),
+  glee(CatMoodGroup.positive),
+  awe(CatMoodGroup.positive),
+  love(CatMoodGroup.positive),
+  // Nhóm 3 — Negative
+  sad(CatMoodGroup.negative),
+  crying(CatMoodGroup.negative),
+  // Nhóm 4 — Angry / Frustration
+  angry(CatMoodGroup.angry),
+  furious(CatMoodGroup.angry),
+  frustrated(CatMoodGroup.angry),
+  annoyed(CatMoodGroup.angry),
+  unimpressed(CatMoodGroup.angry),
+  // Nhóm 5 — Fear & Anxiety
+  worried(CatMoodGroup.fear),
+  nervous(CatMoodGroup.fear),
+  anxious(CatMoodGroup.fear),
+  scared(CatMoodGroup.fear),
+  shocked(CatMoodGroup.fear),
+  surprised(CatMoodGroup.fear),
+  // Nhóm 6 — Tired / Low Energy
+  sleepy(CatMoodGroup.tired),
+  tired(CatMoodGroup.tired),
+  bored(CatMoodGroup.tired),
+  // Nhóm 7 — Suspicion / Judgement
+  skeptical(CatMoodGroup.suspicion),
+  suspicious(CatMoodGroup.suspicion),
+  squint(CatMoodGroup.suspicion);
+
+  const CatMood(this.group);
+  final CatMoodGroup group;
+}
+
+/// Tên cũ từ contract 8 cảm xúc — vẫn chấp nhận từ server/history cũ.
+const _moodAliases = {
+  'excited': CatMood.glee,
+  'thinking': CatMood.pondering,
+};
+
+CatMood catMoodFrom(String s) =>
+    _moodAliases[s] ??
+    CatMood.values.firstWhere(
       (m) => m.name == s,
       orElse: () => CatMood.neutral,
     );
+
+/// Khoảng (min, max) giây giữa hai lần chớp mắt — nhịp chớp theo cảm xúc.
+(double, double) blinkRangeFor(CatMood m) => switch (m) {
+      CatMood.awe || CatMood.anxious => (0.9, 1.8),
+      CatMood.nervous || CatMood.scared => (1.2, 2.5),
+      CatMood.focused || CatMood.squint || CatMood.bored => (6.0, 10.0),
+      CatMood.listening || CatMood.unimpressed || CatMood.shocked => (5.0, 9.0),
+      _ => (2.5, 6.0),
+    };
 
 /// Nhân vật mèo chibi vẽ hoàn toàn bằng CustomPainter (không cần asset).
 /// Hệ toạ độ gốc 320x300, scale theo kích thước widget.
@@ -45,8 +105,9 @@ class _CatCharacterState extends State<CatCharacter>
     _ticker = createTicker((_) {
       final t = _clock.elapsedMicroseconds / 1e6;
       if (t >= _nextBlinkAt) {
+        final (minB, maxB) = blinkRangeFor(widget.mood);
         _blinkAt = t;
-        _nextBlinkAt = t + 2.5 + _rnd.nextDouble() * 3.5;
+        _nextBlinkAt = t + minB + _rnd.nextDouble() * (maxB - minB);
       }
       _repaint.value++;
     })
@@ -98,6 +159,9 @@ const _zzzC = Color(0xFF7FA8D9);
 const _sparkle = Color(0xFFFFD34D);
 const _thought = Color(0xFFB9C4D0);
 const _tearC = Color(0xFF8FD3FF);
+const _angerC = Color(0xFFFF6B6B);
+const _shockC = Color(0xFFFFB94D);
+const _questionC = Color(0xFFB9A8D9);
 
 class _CatPainter extends CustomPainter {
   _CatPainter({
@@ -135,12 +199,31 @@ class _CatPainter extends CustomPainter {
     // bóng dưới chân (không nhún theo thân)
     _oval(canvas, 160, 292, 84, 9, _fill(const Color(0x1F7A5228)));
 
-    // thân nhún lên xuống
-    final bobPeriod =
-        mood == CatMood.excited ? 0.55 : (mood == CatMood.sleepy ? 5.5 : 3.2);
-    final bobAmp = mood == CatMood.excited ? 9.0 : 6.0;
+    // thân nhún lên xuống — nhịp theo cảm xúc
+    final bobPeriod = switch (mood) {
+      CatMood.glee => 0.55,
+      CatMood.laughing => 0.4,
+      CatMood.sleepy => 5.5,
+      CatMood.crying => 5.0,
+      CatMood.tired || CatMood.bored || CatMood.focused => 4.8,
+      _ => 3.2,
+    };
+    final bobAmp = switch (mood) {
+      CatMood.glee => 9.0,
+      CatMood.laughing => 3.5,
+      CatMood.shocked => 0.0, // đứng hình
+      _ => 6.0,
+    };
     final bob = -bobAmp * 0.5 * (1 - cos(2 * pi * t / bobPeriod));
-    canvas.translate(0, bob);
+
+    // rung lắc ngang: giận dữ / bực bội / run sợ
+    final dx = switch (mood) {
+      CatMood.furious => 3.0 * sin(2 * pi * t / 0.3),
+      CatMood.frustrated => 1.5 * sin(2 * pi * t / 0.5),
+      CatMood.anxious || CatMood.scared => 1.2 * sin(2 * pi * t / 0.18),
+      _ => 0.0,
+    };
+    canvas.translate(dx, bob);
 
     _tail(canvas, t);
     _body(canvas);
@@ -184,7 +267,11 @@ class _CatPainter extends CustomPainter {
     _oval(c, 160, 164, 50, 34, _fill(_cream)); // mõm
 
     // má hồng
-    final blushOpacity = mood == CatMood.sad ? 0.3 : 0.65;
+    final blushOpacity = switch (mood) {
+      CatMood.sad || CatMood.crying || CatMood.worried => 0.3,
+      _ when mood.group == CatMoodGroup.angry => 0.0,
+      _ => 0.65,
+    };
     final blushPaint = _fill(_blushC.withValues(alpha: blushOpacity));
     _oval(c, 103, 152, 12, 7, blushPaint);
     _oval(c, 217, 152, 12, 7, blushPaint);
@@ -196,12 +283,16 @@ class _CatPainter extends CustomPainter {
 
   void _ears(Canvas c, double t) {
     void ear(Path outer, Path inner, double cx, double cy, double phase,
-        double period) {
-      // giật tai thỉnh thoảng (cuối mỗi chu kỳ)
-      final p = ((t + phase) % period) / period;
+        double period, double perkDeg) {
+      // listening: tai vểnh cố định; còn lại giật tai thỉnh thoảng (cuối chu kỳ)
       double angle = 0;
-      if (p > 0.92 && p < 0.97) {
-        angle = -7 * sin((p - 0.92) / 0.05 * pi) * pi / 180;
+      if (mood == CatMood.listening) {
+        angle = perkDeg * pi / 180;
+      } else {
+        final p = ((t + phase) % period) / period;
+        if (p > 0.92 && p < 0.97) {
+          angle = -7 * sin((p - 0.92) / 0.05 * pi) * pi / 180;
+        }
       }
       c.save();
       c.translate(cx, cy);
@@ -233,8 +324,8 @@ class _CatPainter extends CustomPainter {
       ..lineTo(186, 52)
       ..close();
 
-    ear(lOuter, lInner, 119, 70, 0, 7);
-    ear(rOuter, rInner, 201, 70, 3, 9);
+    ear(lOuter, lInner, 119, 70, 0, 7, -5);
+    ear(rOuter, rInner, 201, 70, 3, 9, 5);
   }
 
   void _stripes(Canvas c) {
@@ -271,17 +362,22 @@ class _CatPainter extends CustomPainter {
 
   void _eyes(Canvas c, double t) {
     switch (mood) {
-      case CatMood.happy:
-      case CatMood.excited:
+      // ---- Neutral & Attention ----
+      case CatMood.neutral:
+        _normalEyes(c, t);
+      case CatMood.listening:
+        _normalEyes(c, t, scale: 1.07);
+      case CatMood.pondering:
+        _normalEyes(c, t, dx: 4, dy: -6, scale: 0.94);
+      case CatMood.focused || CatMood.squint:
+        _squintEyes(c);
+
+      // ---- Positive ----
+      case CatMood.happy || CatMood.laughing || CatMood.glee:
         _arcEyes(c, up: true);
-      case CatMood.sleepy:
-        _arcEyes(c, up: false);
-      case CatMood.surprised:
-        for (final cx in [118.0, 202.0]) {
-          c.drawCircle(Offset(cx, 124), 15, _fill(Colors.white));
-          c.drawCircle(Offset(cx, 124), 15, _stroke(_ink, 3));
-          c.drawCircle(Offset(cx, 126), 5.5, _fill(_ink));
-        }
+      case CatMood.awe:
+        final beat = 1 + 0.08 * (0.5 - 0.5 * cos(2 * pi * t / 1.6));
+        _wideEyes(c, beat);
       case CatMood.love:
         final beat = 1 + 0.15 * (0.5 - 0.5 * cos(2 * pi * t / 1.0));
         for (final cx in [118.0, 202.0]) {
@@ -292,27 +388,140 @@ class _CatPainter extends CustomPainter {
           c.drawPath(_heartPath(cx, 122, 1.15), _fill(_heart));
           c.restore();
         }
-      case CatMood.thinking:
-        _normalEyes(c, t, dx: 4, dy: -6);
+
+      // ---- Negative ----
       case CatMood.sad:
         _normalEyes(c, t, dy: 4);
-        c.drawLine(const Offset(101, 103), const Offset(130, 111),
-            _stroke(_ink, 4));
-        c.drawLine(const Offset(219, 103), const Offset(190, 111),
-            _stroke(_ink, 4));
+        _browsSad(c);
         _tear(c, t);
-      case CatMood.neutral:
+      case CatMood.crying:
+        _shutEyes(c);
+        _browsSad(c);
+
+      // ---- Angry / Frustration ----
+      case CatMood.angry:
+        _normalEyes(c, t, dy: 3);
+        _browsAngry(c);
+      case CatMood.furious:
+        _squintEyes(c);
+        _browsAngry(c);
+      case CatMood.frustrated:
         _normalEyes(c, t);
+        _browsAngry(c);
+      case CatMood.annoyed:
+        _lidEyes(c, t, left: 0.5, right: 0.32);
+      case CatMood.unimpressed:
+        _lidEyes(c, t, left: 0.42, right: 0.55);
+
+      // ---- Fear & Anxiety ----
+      case CatMood.worried || CatMood.nervous || CatMood.anxious:
+        _normalEyes(c, t);
+        _browsSad(c);
+      case CatMood.scared:
+        _wideEyes(c, 1.0);
+      case CatMood.shocked:
+        _wideEyes(c, 1.15);
+      case CatMood.surprised:
+        _wideEyes(c, 1.0);
+
+      // ---- Tired / Low Energy ----
+      case CatMood.sleepy:
+        _arcEyes(c, up: false);
+      case CatMood.tired:
+        _lidEyes(c, t, left: 0.5, right: 0.5);
+      case CatMood.bored:
+        _lidEyes(c, t, left: 0.58, right: 0.58);
+
+      // ---- Suspicion / Judgement ----
+      case CatMood.skeptical:
+        _lidEyes(c, t, left: 0.45, right: 0);
+        _browRaised(c);
+      case CatMood.suspicious:
+        _lidEyes(c, t, left: 0.45, right: 0.45, dx: -5);
     }
   }
 
-  void _normalEyes(Canvas c, double t, {double dx = 0, double dy = 0}) {
+  /// Mắt tròn mở to (surprised/shocked/scared/awe), scale điều chỉnh độ lớn.
+  void _wideEyes(Canvas c, double scale) {
+    for (final cx in [118.0, 202.0]) {
+      c.save();
+      c.translate(cx, 124);
+      c.scale(scale);
+      c.translate(-cx, -124);
+      c.drawCircle(Offset(cx, 124), 15, _fill(Colors.white));
+      c.drawCircle(Offset(cx, 124), 15, _stroke(_ink, 3));
+      c.drawCircle(Offset(cx, 126), 5.5, _fill(_ink));
+      c.restore();
+    }
+  }
+
+  /// Mắt nheo thành khe ngang (focused/squint/furious).
+  void _squintEyes(Canvas c) {
+    final p = _stroke(_ink, 7);
+    c.drawLine(const Offset(104, 124), const Offset(132, 124), p);
+    c.drawLine(const Offset(188, 124), const Offset(216, 124), p);
+  }
+
+  /// Mắt nhắm chặt kiểu >< (crying).
+  void _shutEyes(Canvas c) {
+    final p = _stroke(_ink, 5)..strokeJoin = StrokeJoin.round;
+    final left = Path()
+      ..moveTo(106, 114)
+      ..lineTo(130, 124)
+      ..lineTo(106, 134);
+    final right = Path()
+      ..moveTo(214, 114)
+      ..lineTo(190, 124)
+      ..lineTo(214, 134);
+    c.drawPath(left, p);
+    c.drawPath(right, p);
+  }
+
+  /// Mắt thường + mí sụp che phần trên (0 = mở hết, 1 = nhắm hẳn).
+  void _lidEyes(Canvas c, double t,
+      {required double left, required double right, double dx = 0}) {
+    _normalEyes(c, t, dx: dx);
+    void lid(double cx, double f) {
+      if (f <= 0) return;
+      c.drawRRect(
+        RRect.fromRectAndRadius(
+            Rect.fromLTWH(cx - 15, 107, 30, 34 * f), const Radius.circular(6)),
+        _fill(_fur),
+      );
+    }
+
+    lid(118, left);
+    lid(202, right);
+  }
+
+  /// Mày cụp (sad/worried/nervous/anxious/crying).
+  void _browsSad(Canvas c) {
+    c.drawLine(const Offset(101, 103), const Offset(130, 111), _stroke(_ink, 4));
+    c.drawLine(const Offset(219, 103), const Offset(190, 111), _stroke(_ink, 4));
+  }
+
+  /// Mày xếch (angry/furious/frustrated).
+  void _browsAngry(Canvas c) {
+    c.drawLine(const Offset(100, 104), const Offset(133, 117), _stroke(_ink, 5));
+    c.drawLine(const Offset(220, 104), const Offset(187, 117), _stroke(_ink, 5));
+  }
+
+  /// Một bên mày nhướn lên (skeptical).
+  void _browRaised(Canvas c) {
+    final path = Path()
+      ..moveTo(186, 97)
+      ..quadraticBezierTo(202, 86, 218, 97);
+    c.drawPath(path, _stroke(_ink, 5));
+  }
+
+  void _normalEyes(Canvas c, double t,
+      {double dx = 0, double dy = 0, double scale = 1}) {
     final blinking = (t - blinkAt()) >= 0 && (t - blinkAt()) < 0.14;
     final scaleY = blinking ? 0.1 : 1.0;
     for (final cx in [118.0, 202.0]) {
       c.save();
       c.translate(cx + dx, 124 + dy);
-      c.scale(1, scaleY);
+      c.scale(scale, scale * scaleY);
       c.translate(-cx, -124);
       _oval(c, cx, 124, 12, 15, _fill(_ink));
       c.drawCircle(Offset(cx - 4, 118), 4, _fill(Colors.white));
@@ -385,13 +594,52 @@ class _CatPainter extends CustomPainter {
     }
 
     switch (mood) {
-      case CatMood.sad:
+      // miệng mếu
+      case CatMood.sad ||
+            CatMood.crying ||
+            CatMood.angry ||
+            CatMood.furious:
         final path = Path()
           ..moveTo(148, 184)
           ..quadraticBezierTo(160, 173, 172, 184);
         c.drawPath(path, _stroke(_ink, 4));
-      case CatMood.surprised:
+      // miệng chữ O
+      case CatMood.surprised || CatMood.awe:
         c.drawCircle(const Offset(160, 180), 6, _fill(_mouthIn));
+      case CatMood.shocked:
+        c.drawCircle(const Offset(160, 180), 8, _fill(_mouthIn));
+      // miệng mím thẳng
+      case CatMood.focused ||
+            CatMood.annoyed ||
+            CatMood.unimpressed ||
+            CatMood.tired ||
+            CatMood.bored ||
+            CatMood.skeptical ||
+            CatMood.suspicious ||
+            CatMood.squint:
+        c.drawLine(const Offset(148, 178), const Offset(172, 178),
+            _stroke(_ink, 4));
+      // miệng lượn sóng (lo lắng)
+      case CatMood.worried ||
+            CatMood.nervous ||
+            CatMood.anxious ||
+            CatMood.scared ||
+            CatMood.frustrated:
+        final path = Path()
+          ..moveTo(146, 178)
+          ..quadraticBezierTo(151, 172, 156, 178)
+          ..quadraticBezierTo(161, 184, 166, 178)
+          ..quadraticBezierTo(171, 172, 176, 178);
+        c.drawPath(path, _stroke(_ink, 4));
+      // cười há to
+      case CatMood.laughing:
+        final path = Path()
+          ..moveTo(143, 172)
+          ..quadraticBezierTo(160, 198, 177, 172)
+          ..close();
+        c.drawPath(path, _fill(_mouthIn));
+        _oval(c, 160, 185, 7, 4, _fill(_tongue));
+      // mặc định: cười mèo ω
       default:
         final path = Path()
           ..moveTo(145, 169)
@@ -433,7 +681,7 @@ class _CatPainter extends CustomPainter {
           )..layout();
           tp.paint(canvas, pos);
         });
-      case CatMood.excited:
+      case CatMood.glee || CatMood.awe:
         final stars = [
           (const Offset(64, 52), 8.0, 0.0),
           (const Offset(258, 42), 7.0, 0.3),
@@ -446,7 +694,7 @@ class _CatPainter extends CustomPainter {
           c.drawPath(
               _starPath(pos, r), _fill(_sparkle.withValues(alpha: opacity)));
         }
-      case CatMood.thinking:
+      case CatMood.pondering:
         final dots = [
           (const Offset(234, 60), 5.0, 0.0),
           (const Offset(249, 45), 7.0, 0.25),
@@ -457,8 +705,95 @@ class _CatPainter extends CustomPainter {
           final opacity = 0.25 + 0.75 * (0.5 - 0.5 * cos(2 * pi * p));
           c.drawCircle(pos, r, _fill(_thought.withValues(alpha: opacity)));
         }
+      case CatMood.crying:
+        _fallingTear(c, t, x: 112, delay: 0);
+        _fallingTear(c, t, x: 208, delay: 0.55);
+      case CatMood.nervous || CatMood.anxious || CatMood.scared:
+        _sweatDrop(c, t);
+        if (mood == CatMood.scared) _shockLines(c, t);
+      case CatMood.furious:
+        _angerMark(c, t);
+      case CatMood.shocked:
+        _shockLines(c, t);
+      case CatMood.suspicious:
+        final p = (t % 1.6) / 1.6;
+        final opacity = 0.25 + 0.75 * (0.5 - 0.5 * cos(2 * pi * p));
+        final tp = TextPainter(
+          text: TextSpan(
+            text: '?',
+            style: TextStyle(
+              color: _questionC.withValues(alpha: opacity),
+              fontSize: 36,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        tp.paint(c, const Offset(240, 28));
       default:
         break;
+    }
+  }
+
+  /// Giọt nước mắt rơi liên tục dưới mắt (crying).
+  void _fallingTear(Canvas c, double t, {required double x, required double delay}) {
+    final p = ((t - delay) % 1.1) / 1.1;
+    final opacity = p < 0.15 ? p / 0.15 : 1 - (p - 0.15) / 0.85;
+    final dy = 26.0 * p;
+    final path = Path()
+      ..moveTo(x, 140 + dy)
+      ..relativeQuadraticBezierTo(6, 9, 0, 14)
+      ..relativeQuadraticBezierTo(-7, -5, 0, -14);
+    c.drawPath(path, _fill(_tearC.withValues(alpha: opacity.clamp(0.0, 1.0))));
+  }
+
+  /// Giọt mồ hôi bên thái dương (nervous/anxious/scared).
+  void _sweatDrop(Canvas c, double t) {
+    final p = (t % 1.6) / 1.6;
+    final opacity = p < 0.2 ? p / 0.2 : 1 - (p - 0.2) / 0.8;
+    final dy = 14.0 * p;
+    final path = Path()
+      ..moveTo(247, 96 + dy)
+      ..relativeQuadraticBezierTo(9, 12, 0, 18)
+      ..relativeQuadraticBezierTo(-10, -6, 0, -18);
+    c.drawPath(path, _fill(_tearC.withValues(alpha: opacity.clamp(0.0, 1.0))));
+  }
+
+  /// Dấu tức giận 💢 phía trên đầu (furious).
+  void _angerMark(Canvas c, double t) {
+    final p = (t % 0.7) / 0.7;
+    final pulse = 1 + 0.12 * (0.5 - 0.5 * cos(2 * pi * p));
+    final opacity = 0.5 + 0.5 * (0.5 - 0.5 * cos(2 * pi * p));
+    c.save();
+    c.translate(258, 46);
+    c.scale(pulse);
+    c.translate(-258, -46);
+    final paint = _stroke(_angerC.withValues(alpha: opacity), 5);
+    for (final seg in [
+      [const Offset(248, 34), const Offset(251, 47)],
+      [const Offset(268, 38), const Offset(269, 51)],
+      [const Offset(244, 52), const Offset(256, 56)],
+      [const Offset(262, 58), const Offset(275, 58)],
+    ]) {
+      c.drawLine(seg[0], seg[1], paint);
+    }
+    c.restore();
+  }
+
+  /// Tia giật mình quanh đầu (shocked/scared).
+  void _shockLines(Canvas c, double t) {
+    final p = (t % 0.5) / 0.5;
+    final opacity = 0.15 + 0.85 * (0.5 - 0.5 * cos(2 * pi * p));
+    final paint = _stroke(_shockC.withValues(alpha: opacity), 4);
+    for (final seg in [
+      [const Offset(58, 68), const Offset(42, 58)],
+      [const Offset(64, 94), const Offset(46, 92)],
+      [const Offset(262, 68), const Offset(278, 58)],
+      [const Offset(256, 94), const Offset(274, 92)],
+      [const Offset(82, 44), const Offset(70, 30)],
+      [const Offset(238, 44), const Offset(250, 30)],
+    ]) {
+      c.drawLine(seg[0], seg[1], paint);
     }
   }
 
