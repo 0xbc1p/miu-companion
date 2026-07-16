@@ -66,30 +66,145 @@ class ChatBubbleData {
 }
 
 const _statusText = {
+  // Nhóm 1 — Neutral & Attention
   CatMood.neutral: 'đang thư giãn',
+  CatMood.listening: 'đang lắng nghe...',
+  CatMood.pondering: 'đang suy nghĩ...',
+  CatMood.focused: 'đang tập trung cao độ',
+  // Nhóm 2 — Positive
   CatMood.happy: 'đang vui vẻ',
-  CatMood.excited: 'đang phấn khích!',
-  CatMood.thinking: 'đang suy nghĩ...',
-  CatMood.sad: 'hơi buồn một chút',
-  CatMood.surprised: 'ơ kìa?!',
-  CatMood.sleepy: 'buồn ngủ quá...',
+  CatMood.laughing: 'cười muốn xỉu luôn á',
+  CatMood.glee: 'đang phấn khích!',
+  CatMood.awe: 'oa, đỉnh quá đi!',
   CatMood.love: 'thấy ấm áp ghê~',
+  // Nhóm 3 — Negative
+  CatMood.sad: 'hơi buồn một chút',
+  CatMood.crying: 'huhu buồn quá đi...',
+  // Nhóm 4 — Angry / Frustration
+  CatMood.angry: 'hơi bực rồi đó nha',
+  CatMood.furious: 'giận thật sự luôn!',
+  CatMood.frustrated: 'bực mình ghê á',
+  CatMood.annoyed: 'hơi khó chịu xíu',
+  CatMood.unimpressed: 'ừm... vậy hả',
+  // Nhóm 5 — Fear & Anxiety
+  CatMood.worried: 'hơi lo lo...',
+  CatMood.nervous: 'hồi hộp quá à',
+  CatMood.anxious: 'lo lắng quá đi mất',
+  CatMood.scared: 'sợ muốn xỉu luôn!',
+  CatMood.shocked: 'trời ơi?!!',
+  CatMood.surprised: 'ơ kìa?!',
+  // Nhóm 6 — Tired / Low Energy
+  CatMood.sleepy: 'buồn ngủ quá...',
+  CatMood.tired: 'mệt quá à...',
+  CatMood.bored: 'chán ghê...',
+  // Nhóm 7 — Suspicion / Judgement
+  CatMood.skeptical: 'cậu chắc chứ...?',
+  CatMood.suspicious: 'có gì đó sai sai...',
+  CatMood.squint: 'để nhìn kỹ coi...',
 };
 
-const _greeting = (
-  emotion: CatMood.happy,
-  message: 'Meo meo~ Miu đây! Hôm nay của cậu thế nào, kể Miu nghe với~',
-);
+// ------------------------- nhân vật: 6 loài, chung một bộ khung cảm xúc
 
-const _petReactions = [
-  (emotion: CatMood.love, message: 'Meo~ 💕 cậu xoa đầu Miu đó hả, thích ghê~'),
-  (emotion: CatMood.happy, message: 'Hihi, nhột quá à meo~'),
-  (
-    emotion: CatMood.excited,
-    message: 'Nữa đi nữa đi! Miu thích được cưng lắm meo~'
+class CharacterDef {
+  const CharacterDef({
+    required this.species,
+    required this.key, // gửi lên server để chọn persona
+    required this.name,
+    required this.emoji,
+    required this.greeting,
+    required this.pets,
+  });
+
+  final Species species;
+  final String key;
+  final String name;
+  final String emoji;
+  final ({CatMood emotion, String message}) greeting;
+  final List<({CatMood emotion, String message})> pets;
+}
+
+const _characters = [
+  CharacterDef(
+    species: Species.cat, key: 'cat', name: 'Miu', emoji: '🐱',
+    greeting: (
+      emotion: CatMood.happy,
+      message: 'Meo meo~ Miu đây! Hôm nay của cậu thế nào, kể Miu nghe với~'
+    ),
+    pets: [
+      (emotion: CatMood.love, message: 'Meo~ 💕 cậu xoa đầu Miu đó hả, thích ghê~'),
+      (emotion: CatMood.happy, message: 'Hihi, nhột quá à meo~'),
+      (emotion: CatMood.glee, message: 'Nữa đi nữa đi! Miu thích được cưng lắm meo~'),
+      (emotion: CatMood.surprised, message: 'Meo?! Giật cả mình... à là cậu à~'),
+      (emotion: CatMood.laughing, message: 'Hahaha nhột nhột nhột~ meo meo!'),
+      (emotion: CatMood.love, message: 'Grừ grừ~ (tiếng mèo kêu khi vui đó nha)'),
+    ],
   ),
-  (emotion: CatMood.surprised, message: 'Meo?! Giật cả mình... à là cậu à~'),
-  (emotion: CatMood.love, message: 'Grừ grừ~ (tiếng mèo kêu khi vui đó nha)'),
+  CharacterDef(
+    species: Species.dog, key: 'dog', name: 'Bơ', emoji: '🐶',
+    greeting: (
+      emotion: CatMood.glee,
+      message: 'Gâu gâu! Bơ đây! Hôm nay của cậu thế nào, kể Bơ nghe với nha~'
+    ),
+    pets: [
+      (emotion: CatMood.love, message: 'Gâu~ 💕 cậu xoa đầu Bơ hả, thích quá đi à!'),
+      (emotion: CatMood.glee, message: 'Nữa đi nữa đi! Đuôi Bơ sắp vẫy rớt luôn rồi nè~'),
+      (emotion: CatMood.laughing, message: 'Hahaha nhột quá gâu gâu!'),
+      (emotion: CatMood.surprised, message: 'Gâu?! Giật cả mình... à là cậu hihi~'),
+      (emotion: CatMood.happy, message: 'Bơ ngoan mà đúng hông, xoa đầu nữa đi~'),
+    ],
+  ),
+  CharacterDef(
+    species: Species.fox, key: 'fox', name: 'Cam', emoji: '🦊',
+    greeting: (
+      emotion: CatMood.happy,
+      message: 'Hí hí~ Cam đây, con cáo lanh nhất vùng nè! Hôm nay có chuyện gì hay hông?'
+    ),
+    pets: [
+      (emotion: CatMood.love, message: 'Hí hí~ cậu xoa cái đuôi xù của Cam nè, êm chưa~'),
+      (emotion: CatMood.suspicious, message: 'Khoan... xoa đầu Cam để lấy lòng đúng hông? ...Thôi được, Cam cho phép đó~'),
+      (emotion: CatMood.glee, message: 'Íiii thích ghê! Cáo cũng cần được cưng chứ bộ~'),
+      (emotion: CatMood.laughing, message: 'Hahaha nhột quá, đuôi Cam xù hết cả lên rồi nè!'),
+    ],
+  ),
+  CharacterDef(
+    species: Species.rabbit, key: 'rabbit', name: 'Bông', emoji: '🐰',
+    greeting: (
+      emotion: CatMood.happy,
+      message: 'Hi hi~ Bông đây! Thỏ Bông hơi nhát xíu, nhưng mà thích nghe cậu kể chuyện lắm~'
+    ),
+    pets: [
+      (emotion: CatMood.love, message: 'Hi hi~ tai Bông nhột quá à~'),
+      (emotion: CatMood.surprised, message: 'Éc! Bông giật cả mình... là cậu hả, hú hồn~'),
+      (emotion: CatMood.happy, message: 'Bông thích được vuốt lưng lắm luôn á~'),
+      (emotion: CatMood.glee, message: 'Thích quáaa~ Bông tặng cậu một cú dậm chân vui vẻ nè!'),
+    ],
+  ),
+  CharacterDef(
+    species: Species.ferret, key: 'ferret', name: 'Xu', emoji: '🦦',
+    greeting: (
+      emotion: CatMood.glee,
+      message: 'Ê hê~ Xu đây! Chồn Xu vừa khám phá xong một góc nhà nè, còn cậu hôm nay sao rồi?'
+    ),
+    pets: [
+      (emotion: CatMood.glee, message: 'Íiii thích quá! Xoa nữa đi xoa nữa đi~'),
+      (emotion: CatMood.suspicious, message: 'Hử... xoa đầu Xu xong đừng hòng đòi lại món đồ lấp lánh nào nha 😏'),
+      (emotion: CatMood.laughing, message: 'Hihihi nhột quá, Xu cuộn tròn lại giờ á!'),
+      (emotion: CatMood.love, message: 'Kêu kêu~ 💕 Xu thích cậu nhất luôn đó~'),
+    ],
+  ),
+  CharacterDef(
+    species: Species.robot, key: 'robot', name: 'Bíp', emoji: '🤖',
+    greeting: (
+      emotion: CatMood.happy,
+      message: 'Bíp bíp! Bíp đã khởi động xong 🤖 Nạp cho Bíp chút dữ liệu về ngày hôm nay của cậu đi~'
+    ),
+    pets: [
+      (emotion: CatMood.glee, message: 'Bíp bíp! Cảm biến sung sướng đạt 100%!'),
+      (emotion: CatMood.love, message: 'Hệ thống ấm lên 3 độ... à không, là do cậu đó~'),
+      (emotion: CatMood.surprised, message: 'Bíp?! Chạm ngoài dự tính... nhưng mà dễ chịu ghê~'),
+      (emotion: CatMood.laughing, message: 'Hahaha cậu đang cù lét cảm biến của Bíp đó hả~'),
+    ],
+  ),
 ];
 
 // ------------------------------------------------------------- màn hình chat
@@ -110,6 +225,7 @@ class _ChatScreenState extends State<ChatScreen> {
   final _rnd = Random();
 
   CatMood _mood = CatMood.neutral;
+  CharacterDef _char = _characters.first;
   bool _pending = false;
   bool _typing = false;
   bool _speaking = false;
@@ -125,11 +241,15 @@ class _ChatScreenState extends State<ChatScreen> {
     super.initState();
     _setupTts();
     _idleTimer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (!_pending &&
-          !_talking &&
-          _mood != CatMood.sleepy &&
-          DateTime.now().difference(_lastActivity).inSeconds > 60) {
+      if (_pending || _talking) return;
+      final idle = DateTime.now().difference(_lastActivity).inSeconds;
+      if (idle > 120 && _mood != CatMood.sleepy) {
         setState(() => _mood = CatMood.sleepy);
+      } else if (idle > 45 &&
+          idle <= 120 &&
+          _mood != CatMood.bored &&
+          _mood != CatMood.sleepy) {
+        setState(() => _mood = CatMood.bored);
       }
     });
     _greet();
@@ -162,20 +282,38 @@ class _ChatScreenState extends State<ChatScreen> {
 
   void _wake() {
     _lastActivity = DateTime.now();
-    if (_mood == CatMood.sleepy) setState(() => _mood = CatMood.neutral);
+    if (_mood == CatMood.sleepy || _mood == CatMood.bored) {
+      setState(() => _mood = CatMood.neutral);
+    }
   }
 
   void _greet() {
-    setState(() => _mood = _greeting.emotion);
+    setState(() => _mood = _char.greeting.emotion);
     final bubble = ChatBubbleData(BubbleKind.miu, '');
     _bubbles.add(bubble);
-    _typewrite(bubble, _greeting.message);
+    _typewrite(bubble, _char.greeting.message);
+  }
+
+  /// Đổi nhân vật = tính cách mới → bắt đầu cuộc trò chuyện mới.
+  void _setCharacter(CharacterDef c) {
+    if (c.key == _char.key) return;
+    _typeTimer?.cancel();
+    _tts.stop();
+    setState(() {
+      _char = c;
+      _history.clear();
+      _bubbles.clear();
+      _typing = false;
+      _speaking = false;
+    });
+    _wake();
+    _greet();
   }
 
   void _pet() {
     if (_pending || _typing) return;
     _wake();
-    final r = _petReactions[_rnd.nextInt(_petReactions.length)];
+    final r = _char.pets[_rnd.nextInt(_char.pets.length)];
     setState(() => _mood = r.emotion);
     final bubble = ChatBubbleData(BubbleKind.miu, '');
     _bubbles.add(bubble);
@@ -234,7 +372,7 @@ class _ChatScreenState extends State<ChatScreen> {
       _bubbles.add(ChatBubbleData(BubbleKind.user, text));
       _history.add({'role': 'user', 'content': text});
       _pending = true;
-      _mood = CatMood.thinking;
+      _mood = CatMood.pondering;
     });
     _scrollToBottom();
 
@@ -243,7 +381,7 @@ class _ChatScreenState extends State<ChatScreen> {
           .post(
             Uri.parse('$apiBase/api/chat'),
             headers: {'content-type': 'application/json'},
-            body: jsonEncode({'messages': _history}),
+            body: jsonEncode({'messages': _history, 'character': _char.key}),
           )
           .timeout(const Duration(seconds: 90));
       final data = jsonDecode(utf8.decode(res.bodyBytes));
@@ -328,17 +466,23 @@ class _ChatScreenState extends State<ChatScreen> {
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
       child: Column(
         children: [
+          _charBar(),
           SizedBox(
             height: 190,
-            child: CatCharacter(mood: _mood, talking: _talking, onTap: _pet),
+            child: CatCharacter(
+              mood: _mood,
+              talking: _talking,
+              species: _char.species,
+              onTap: _pet,
+            ),
           ),
           const SizedBox(height: 4),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Text(
-                'Miu',
-                style: TextStyle(
+              Text(
+                _char.name,
+                style: const TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w800,
                   color: _accentDark,
@@ -361,6 +505,41 @@ class _ChatScreenState extends State<ChatScreen> {
               ),
             ],
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _charBar() {
+    return Padding(
+      padding: const EdgeInsets.only(top: 2, bottom: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          for (final c in _characters)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              child: SizedBox(
+                width: 34,
+                height: 34,
+                child: Material(
+                  color: c.key == _char.key ? const Color(0xFFFFF0DC) : Colors.white,
+                  shape: CircleBorder(
+                    side: BorderSide(
+                      color: c.key == _char.key ? _accent : _borderSoft,
+                      width: 2,
+                    ),
+                  ),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () => _setCharacter(c),
+                    child: Center(
+                      child: Text(c.emoji, style: const TextStyle(fontSize: 16)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -459,7 +638,7 @@ class _ChatScreenState extends State<ChatScreen> {
               maxLength: 500,
               decoration: InputDecoration(
                 counterText: '',
-                hintText: 'Nói gì đó với Miu...',
+                hintText: 'Nói gì đó với ${_char.name}...',
                 filled: true,
                 fillColor: Colors.white,
                 contentPadding:

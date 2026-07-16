@@ -1,6 +1,19 @@
 # 🐱 Miu — Bạn đồng hành AI
 
-App kiểu "Talking Tom" phiên bản AI: nhân vật mèo chibi biết biểu cảm theo cảm xúc, chat qua **Vercel AI SDK** (đổi provider thoải mái), và nói giọng tiếng Việt.
+App kiểu "Talking Tom" phiên bản AI: nhân vật chibi biết biểu cảm theo cảm xúc, chat qua **Vercel AI SDK** (đổi provider thoải mái), và nói giọng tiếng Việt.
+
+**6 nhân vật, chung một bộ khung 28 cảm xúc** — chọn bằng thanh emoji trên sân khấu (hoặc `/?char=fox` trên web):
+
+| Key | Nhân vật | Tính cách |
+|---|---|---|
+| `cat` | 🐱 **Miu** — mèo | tinh nghịch, ấm áp, mê cá, "meo~" |
+| `dog` | 🐶 **Bơ** — cún | trung thành, hào hứng, mê đồ ăn, "gâu gâu" |
+| `fox` | 🦊 **Cam** — cáo | lanh lợi, tinh quái, khoe mẹo hay, "hí hí" |
+| `rabbit` | 🐰 **Bông** — thỏ | dịu dàng, hơi nhát, mê cà rốt, "hi hi" |
+| `ferret` | 🦦 **Xu** — chồn | nghịch ngợm, tò mò, mê đồ lấp lánh, "ê hê" |
+| `robot` | 🤖 **Bíp** — robot | logic mà ấm áp, đùa kiểu máy móc, "bíp bíp" |
+
+Mỗi loài khác nhau ở **hình khối + bảng màu** — hộp sọ, thân, mõm, tai, đuôi, mũi, phụ kiện (cáo: mõm nhọn + lông má xù; robot: đầu/thân/chân vuông vức, màn hình mặt, má LED; cún: vòng cổ + thẻ tên; chồn: mặt nạ + thân dài + chân sẫm; thỏ: tai dài + răng cửa) — nhưng toàn bộ hệ mắt–mày–miệng–hiệu ứng của Emotion System dùng chung. Server nhận `character` trong body `/api/chat` để đổi persona (mặc định `cat`).
 
 Repo gồm hai phần dùng chung một backend:
 
@@ -59,9 +72,22 @@ Trình duyệt (public/)                    Server (server.js)
                                         └─────────────────────────────┘
 ```
 
-- **Cảm xúc điều khiển hình ảnh**: model trả JSON `{emotion, message}` qua `generateObject` + zod schema (luôn parse được, provider nào cũng dùng chung contract). `emotion` ∈ happy / excited / thinking / sad / surprised / sleepy / love / neutral, map thẳng vào `data-mood` trên SVG → CSS bật/tắt nhóm mắt, miệng, hiệu ứng (tim, Zzz, lấp lánh...).
-- **Animation**: chớp mắt ngẫu nhiên, thân nhún, đuôi vẫy, tai giật — CSS keyframes; miệng nhép khi đang gõ chữ hoặc đang đọc TTS.
-- **Tương tác kiểu thú cưng**: bấm vào Miu để vuốt ve (phản ứng ngẫu nhiên, không tốn API); bỏ mặc 60 giây → Miu ngủ gật.
+- **Emotion System — 7 nhóm / 28 trạng thái**: model trả JSON `{emotion, message}` qua `generateObject` + zod schema (luôn parse được, provider nào cũng dùng chung contract). `emotion` map thẳng vào `data-mood` trên SVG → CSS bật/tắt nhóm mắt, mày, mí, miệng và hiệu ứng phụ. Danh sách đầy đủ xem `GET /api/emotions`:
+
+  | Nhóm | Trạng thái | Nét chính |
+  |---|---|---|
+  | 🟢 Neutral & Attention | neutral, listening, pondering, focused | mắt thường / vểnh tai / chấm suy nghĩ / khe hẹp |
+  | 😊 Positive | happy, laughing, glee, awe, love | mắt cong, miệng há cười, lấp lánh, mắt tim |
+  | 😢 Negative | sad, crying | mày cụp + giọt lệ / mắt >< + hai dòng nước mắt |
+  | 😠 Angry | angry, furious, frustrated, annoyed, unimpressed | mày xếch, dấu 💢 + rung lắc, mí sụp lệch |
+  | 😨 Fear & Anxiety | worried, nervous, anxious, scared, shocked, surprised | mồ hôi, run, mắt mở to, tia giật mình |
+  | 😪 Tired | sleepy, tired, bored | mắt cụp + Zzz, mí sụp, chớp rất chậm |
+  | 🤨 Suspicion | skeptical, suspicious, squint | mắt bất đối xứng, nhướn mày, dấu ?, nheo khe |
+
+  Tên cũ vẫn dùng được: `excited` → `glee`, `thinking` → `pondering`. Nút 🎭 trên sân khấu mở bảng thử toàn bộ cảm xúc.
+- **Species System**: mỗi loài là một bảng màu CSS variables (`--fur`, `--belly`, `--nose`, `--lid`, `--paw`...) + các nhóm SVG bật/tắt theo `data-species` (hộp sọ, thân, mõm, tai, đuôi, mũi, ria, hoa văn, phụ kiện). Thêm loài mới = thêm một palette + vài path, không đụng vào hệ cảm xúc.
+- **Animation**: chớp mắt ngẫu nhiên (nhịp chớp thay đổi theo cảm xúc — anxious chớp nhanh, focused gần như không chớp), thân nhún, đuôi vẫy, tai giật (robot: ăng-ten nhấp nháy) — CSS keyframes; miệng nhép khi đang gõ chữ hoặc đang đọc TTS.
+- **Tương tác kiểu thú cưng**: bấm vào nhân vật để vuốt ve (phản ứng ngẫu nhiên theo từng nhân vật, không tốn API); gõ chữ → lắng nghe; bỏ mặc 45 giây → chán, 2 phút → ngủ gật. Đổi nhân vật = bắt đầu hội thoại mới với persona mới.
 - **Giọng nói**: `speechSynthesis` của trình duyệt, tự chọn giọng `vi-VN` nếu máy có; bật/tắt bằng nút 🔊.
 - **Lịch sử hội thoại** giữ ở client, gửi kèm mỗi lượt (server stateless, cắt còn 40 lượt gần nhất).
 
